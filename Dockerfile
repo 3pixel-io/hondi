@@ -17,4 +17,7 @@ COPY . .
 
 # 캘린더 OAuth 토큰은 이미지에 넣지 않는다.
 # Cloud Run이 Secret Manager 비밀을 /app/.secrets/workspace_token.json 으로 붙여 준다 (deploy.ps1 참고).
-CMD ["sh", "-c", "adk web --host 0.0.0.0 --port ${PORT:-8080} /app"]
+# 쓰기 요청(대화 만들기 등)은 허용한 주소에서 연 화면만 받는다.
+#  - http://localhost:8080 : gcloud run services proxy 로 열 때
+#  - HONDI_PUBLIC_ORIGIN   : 서비스 주소 (deploy.ps1이 넣어 줌)
+CMD ["sh", "-c", "adk web --host 0.0.0.0 --port ${PORT:-8080} --allow_origins http://localhost:8080 --allow_origins ${HONDI_PUBLIC_ORIGIN:-http://localhost:8080} /app"]

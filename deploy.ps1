@@ -53,10 +53,16 @@ Write-Host "실행 계정에 읽기 권한 부여"
 
 Step "4. Cloud Run 배포 (빌드 포함, 5~10분)"
 $access = if ($Public) { "--allow-unauthenticated" } else { "--no-allow-unauthenticated" }
+# 이미 배포된 적이 있으면 그 주소를 화면 허용 주소로 넘긴다 (처음이면 localhost만)
+$ErrorActionPreference = "Continue"
+$prevUrl = gcloud run services describe $SERVICE --project $PROJECT --region $REGION --format "value(status.url)" 2>$null
+$ErrorActionPreference = "Stop"
+if (-not $prevUrl) { $prevUrl = "http://localhost:8080" }
+Write-Host "화면 허용 주소: http://localhost:8080, $prevUrl"
 gcloud run deploy $SERVICE `
   --project $PROJECT --region $REGION --source . --quiet `
   --service-account $SA `
-  --set-env-vars "GOOGLE_GENAI_USE_VERTEXAI=TRUE,GOOGLE_CLOUD_PROJECT=$PROJECT,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.5-flash,HONDI_PARALLEL=1" `
+  --set-env-vars "GOOGLE_GENAI_USE_VERTEXAI=TRUE,GOOGLE_CLOUD_PROJECT=$PROJECT,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.5-flash,HONDI_PARALLEL=1,HONDI_PUBLIC_ORIGIN=$prevUrl" `
   --set-secrets "/app/.secrets/workspace_token.json=${SECRET}:latest" `
   --min-instances 0 --max-instances 1 --session-affinity `
   --memory 1Gi --cpu 1 --timeout 300 `
