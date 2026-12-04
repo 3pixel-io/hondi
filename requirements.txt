@@ -1,0 +1,4 @@
+google-adk==2.1.0
+mcp==1.26.0
+google-auth-oauthlib
+python-dotenv

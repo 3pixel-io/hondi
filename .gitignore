@@ -1,0 +1,19 @@
+# 파이썬
+.venv/
+__pycache__/
+*.pyc
+
+# 비밀 정보 (절대 커밋·zip 금지 — 캠프 규칙)
+.env
+.secrets/
+client_secret*.json
+*token*.json
+*.pem
+*.key
+
+# 기타
+.adk/
+*.zip
+.DS_Store
+Thumbs.db
+~$*.docx
