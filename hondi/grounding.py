@@ -14,6 +14,7 @@ def reset_run_state(callback_context) -> None:
         st[f"{k}_raw"] = ""
         st[f"sources_{k}"] = []
     st["search_widgets"] = []
+    st["search_queries"] = []
     st["opportunities"] = {}
     st["group"] = {}
     st["schedule"] = {}
@@ -38,6 +39,12 @@ def make_source_collector(kind: str):
                 sources.append({"title": getattr(web, "title", "") or "", "url": web.uri})
                 seen.add(web.uri)
         callback_context.state[f"sources_{kind}"] = sources
+
+        queries = list(callback_context.state.get("search_queries", []))
+        for q in getattr(gm, "web_search_queries", None) or []:
+            if q and q not in queries:
+                queries.append(q)
+        callback_context.state["search_queries"] = queries
 
         sep = getattr(gm, "search_entry_point", None)
         html = getattr(sep, "rendered_content", None) if sep else None

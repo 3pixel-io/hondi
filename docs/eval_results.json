@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-04T23:13",
+  "summary": {
+    "runs": 3,
+    "success": 3,
+    "success_rate": "3/3",
+    "median_seconds": 100.7,
+    "max_seconds": 104.3,
+    "profile_ok": 3,
+    "unsourced_shown_total": 0,
+    "enough": 3,
+    "decision_log_every_relax": true,
+    "calendar_written_total": 0,
+    "with_search_suggestions": 3
+  },
+  "runs": [
+    {
+      "run": 1,
+      "seconds": 104.3,
+      "error": "",
+      "profile_ok": true,
+      "opportunities": 9,
+      "unsourced_shown": 0,
+      "dropped": {
+        "지난 일정": 1
+      },
+      "regular_meetups": 1,
+      "search_queries": 26,
+      "group_size_with_user": 3,
+      "enough": true,
+      "relax_level": 2,
+      "decision_lines": 3,
+      "awaiting_approval": true,
+      "calendar_written": false
+    },
+    {
+      "run": 2,
+      "seconds": 94.7,
+      "error": "",
+      "profile_ok": true,
+      "opportunities": 13,
+      "unsourced_shown": 0,
+      "dropped": {
+        "지난 일정": 1
+      },
+      "regular_meetups": 2,
+      "search_queries": 24,
+      "group_size_with_user": 4,
+      "enough": true,
+      "relax_level": 2,
+      "decision_lines": 3,
+      "awaiting_approval": true,
+      "calendar_written": false
+    },
+    {
+      "run": 3,
+      "seconds": 100.7,
+      "error": "",
+      "profile_ok": true,
+      "opportunities": 10,
+      "unsourced_shown": 0,
+      "dropped": {},
+      "regular_meetups": 4,
+      "search_queries": 28,
+      "group_size_with_user": 4,
+      "enough": true,
+      "relax_level": 2,
+      "decision_lines": 3,
+      "awaiting_approval": true,
+      "calendar_written": false
+    }
+  ]
+}

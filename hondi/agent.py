@@ -18,7 +18,7 @@ from mcp import StdioServerParameters
 from google.adk.tools.mcp_tool.mcp_session_manager import StreamableHTTPConnectionParams
 
 from .grounding import filter_opportunities, make_source_collector, reset_run_state
-from .router import CalendarReport, HondiRouter
+from .router import CalendarReport, HondiRouter, SearchSuggestions
 from .scheduling import create_meeting_event, mark_awaiting_approval, pick_slot, save_group
 from .schemas import Opportunities, Profile
 
@@ -214,7 +214,8 @@ schedule.ok가 true면:
 discover = SequentialAgent(
     name="discover",
     description="프로필 → 탐색 → 정리 → 매칭, 끝에 승인을 묻는다",
-    sub_agents=[profile_agent, explore_parallel, organize_agent, matching_agent],
+    sub_agents=[profile_agent, explore_parallel, organize_agent, SearchSuggestions(name="search_suggestions"),
+                matching_agent],
     before_agent_callback=reset_run_state,
 )
 

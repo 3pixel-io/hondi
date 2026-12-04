@@ -4,6 +4,7 @@
 #     사용자가 고른 답으로만 다시 요청한다 (혼디가 대신 허용하지 않음)
 #  3) "취소"면 멈추고, 그 밖의 말은 새 요청으로 보고 처음(탐색)부터 한다.
 from typing import AsyncGenerator
+from urllib.parse import quote_plus
 
 from google.adk.agents import BaseAgent
 from google.adk.events import Event, EventActions
@@ -152,4 +153,22 @@ class CalendarReport(BaseAgent):
             branch=ctx.branch,
             content=types.Content(role="model", parts=[types.Part(text=text)]),
             actions=EventActions(state_delta=delta),
+        )
+
+
+class SearchSuggestions(BaseAgent):
+    """Google 검색 근거를 쓴 뒤 검색 추천을 보여 준다 (약관: 검색 결과와 함께 표시).
+    adk web은 HTML 위젯을 그릴 수 없어, 실제로 쓴 검색어를 Google 검색 링크로 보여 준다.
+    원래 위젯 HTML은 state['search_widgets']에 있다 (혼디 웹 화면에서 그대로 넣을 것)."""
+
+    async def _run_async_impl(self, ctx) -> AsyncGenerator[Event, None]:
+        queries = (ctx.session.state.get("search_queries") or [])[:6]
+        if not queries:
+            return
+        links = " · ".join(f"[{q}](https://www.google.com/search?q={quote_plus(q)})" for q in queries)
+        yield Event(
+            invocation_id=ctx.invocation_id,
+            author=self.name,
+            branch=ctx.branch,
+            content=types.Content(role="model", parts=[types.Part(text=f"**Google 검색 추천** (혼디가 찾아본 검색어): {links}")]),
         )
