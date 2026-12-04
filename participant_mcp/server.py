@@ -17,7 +17,33 @@ MIN_GROUP = 3  # 기준 인원 (사용자 포함)
 WEEKDAYS = ["월", "화", "수", "목", "금"]
 WEEKEND = ["토", "일"]
 
+# 가까운 관심사 (조건 완화 1단계에서 코드가 항상 더한다. 모델이 고른 것과 합친다)
+RELATED = {
+    "AI 에이전트": ["개발 스터디", "데이터 분석", "AI", "LLM"],
+    "에이전트": ["개발 스터디", "데이터 분석", "AI", "LLM"],
+    "바이브 코딩": ["개발 스터디", "앱 만들기", "웹 개발", "파이썬"],
+    "코딩": ["개발 스터디", "파이썬", "웹 개발"],
+    "배드민턴": ["풋살", "러닝"],
+    "풋살": ["배드민턴", "러닝"],
+    "영화 토론": ["독서 모임"],
+    "영화": ["독서 모임"],
+    "오름 트레킹": ["올레길", "러닝"],
+    "오름": ["올레길", "러닝"],
+    "올레": ["오름 트레킹", "러닝"],
+}
+
 mcp = FastMCP("hondi-participants")
+
+
+def _code_related(interests: list[str]) -> list[str]:
+    out: list[str] = []
+    for w in interests:
+        nw = _norm(w)
+        for key, rel in RELATED.items():
+            nk = _norm(key)
+            if nk in nw or nw in nk:
+                out += [r for r in rel if r not in out and r not in interests]
+    return out
 
 
 def _norm(s: str) -> str:
@@ -101,11 +127,12 @@ def find_group(interests: list[str], related_interests: list[str], availability:
         region: 사용자의 지역 (현재는 제주시 기준)
     """
     days, start, end = _wanted_slots(availability)
+    related = list(dict.fromkeys(_code_related(interests) + [r for r in related_interests if r not in interests]))
     city = ["제주시 동지역"]
     levels = [
         (0, interests, city, [], "같은 관심사, 제주시 동지역"),
-        (1, interests + related_interests, city, [], f"관심사를 {', '.join(related_interests)}까지 넓힘"),
-        (2, interests + related_interests, city + ["제주시 읍면"], ["제주시 읍면"],
+        (1, interests + related, city, [], f"관심사를 {', '.join(related[:4])} 등 가까운 관심사까지 넓힘"),
+        (2, interests + related, city + ["제주시 읍면"], ["제주시 읍면"],
          "지역을 제주시 읍면까지 넓히고 먼 참가자는 온라인 참여"),
     ]
     decisions = []
