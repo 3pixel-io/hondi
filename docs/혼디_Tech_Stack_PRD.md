@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 문서 상태 | 초안 v0.1 (검토 대기) |
+| 문서 상태 | v0.2 (12-04 구현 결과 반영) |
 | 작성일 | 2026-12-04 |
 | 작성자 | 노은철 |
 | 기준 문서 | 혼디 기획서 (docx 기준본), 혼디 PRD, 혼디 디자인 시스템 PRD |
@@ -33,7 +33,7 @@
 | 패키지 관리 | uv | `uv venv --python 3.12` | 확정 |
 | 에이전트 프레임워크 | Google ADK | `google-adk==2.1.0` | 확정 |
 | MCP 클라이언트·서버 | MCP Python SDK | `mcp==1.26.0` | 확정 |
-| 모델 | Vertex AI Gemini | Flash 계열 기본, 대체 모델 1개 | 모델 ID는 12-05 확정 |
+| 모델 | Vertex AI Gemini | `gemini-3.5-flash`, 위치 global, 429·503 자동 재시도 5회 | 확정 |
 | 웹 검색 | Gemini의 Google 검색 근거 (grounding) | 탐색 에이전트 3개에만 켬 | 확정 |
 | 캘린더 | Google Calendar MCP | `calendarmcp.googleapis.com`, OAuth 범위 calendar | 연결 확인 중 |
 | 참가자 데이터 | 직접 만든 참가자 MCP 서버 | 파일(JSON) 기반 | 12-04 제작 |
@@ -109,7 +109,8 @@ flowchart LR
 ### 4.2 모델: Vertex AI Gemini
 
 - **인증**: API 키를 쓰지 않는다. 로컬은 `gcloud auth application-default login`, Cloud Run은 서비스 계정으로 호출한다.
-- **기본 모델**: Gemini Flash 계열. 6단계를 3분 안에 끝내려면 응답 속도가 중요하다.
+- **기본 모델**: `gemini-3.5-flash` (위치 global). 6단계를 3분 안에 끝내려면 응답 속도가 중요하다.
+- **호출 한도**: 12-04 첫 실행에서 429가 났다. `Gemini(retry_options=HttpRetryOptions(attempts=5, initial_delay=2, http_status_codes=[429, 503]))`로 자동 재시도한다. 탐색 3개는 병렬(`HONDI_PARALLEL=1`)이 기본이고, 한도가 빡빡하면 0으로 차례 실행한다.
 - **대체 모델**: 429·503이 나면 다른 모델 ID로 한 번 바꿔 다시 부른다. 모델 ID 두 개는 환경 변수로 둔다.
 - **검색 근거**: 탐색 에이전트 3개에만 Google 검색 도구를 켠다. 출처는 응답의 `groundingMetadata.groundingSupports`에서 코드로 붙인다. 제목만 보고 붙이면 "출처 없음"이 뜨는 것을 검증 스크립트(`hondi_search_test.mjs`)로 확인했다.
 - **검색 위젯**: `groundingMetadata.searchEntryPoint`의 HTML을 결과 옆에 그대로 보여 준다. 검색 결과는 저장·캐시하지 않는다.
@@ -125,9 +126,19 @@ flowchart LR
 | 로컬 토큰 | `auth.py`가 `hondi/.secrets/`에만 저장. 기존 ADC를 덮어쓰지 않는다 |
 | 토큰 전달 | `workspace_auth.py`의 TokenRelay가 MCP 요청에 토큰을 붙인다 |
 | 쓰는 동작 | 빈 시간 조회, 반복 일정 생성, 참석자 초대, Meet 링크 추가 |
-| 도구 이름 | `list_calendar_tools.py` 실행 결과로 확정 (미정) |
+| 도구 (9개) | list_events, get_event, list_calendars, suggest_time, create_event, update_event, delete_event, respond_to_event, search_events (`docs/calendar_tools_schema.json`) |
+| 읽기 | ADK `McpToolset`(`tool_filter=["list_calendars", "suggest_time"]`)로 호출 |
+| 쓰기 | `hondi/calendar_write.py`가 HTTP로 직접 호출 (아래) |
 
-**막혔을 때**: 참가자 MCP 서버에 가상 캘린더를 두고, 같은 도구 이름으로 빈 시간 조회와 일정 생성을 대신한다. 에이전트 코드는 바꾸지 않는다.
+**쓰기는 Google 공식 '사용자 확인(form elicitation)' 흐름이 필수다.** ([Google 문서](https://developers.google.com/workspace/guides/mcp-elicitation))
+처음에는 `create_event`가 `-32021 MissingRequiredClientCapability`(400)로 거절됐다. Workspace MCP 서버는 연결 상태를 기억하지 않으므로 요청마다 다음을 보내야 한다.
+
+| 위치 | 값 |
+| --- | --- |
+| `params._meta` | `io.modelcontextprotocol/protocolVersion: 2026-07-28`, `clientInfo`, `clientCapabilities: {"elicitation": {"form": {}}}` |
+| 헤더 | `MCP-Protocol-Version: 2026-07-28`, `Mcp-Method: tools/call`, `Mcp-Name: <도구 이름>` (없으면 `-32020 Header mismatch`), `Accept-Language: ko-KR` (미리보기 한국어) |
+
+서버가 `resultType: "input_required"`와 미리보기·선택지(`ALLOW_ONCE`, `ALLOW_TOOL_ALWAYS`, `DENY_ONCE` 등)·`requestState`를 돌려주면, 혼디는 그 미리보기와 선택지를 채팅에 그대로 보여 주고 사용자가 고른 값으로 `requestState` + `inputResponses`를 붙여 다시 요청한다. 혼디가 대신 허용하지 않고, 승인 결과를 저장해 재사용하지 않으며, 거절되면 다시 시도하지 않는다. 설치된 MCP SDK(1.26)와 ADK `McpToolset`은 이 방식을 지원하지 않아 직접 구현했다.
 
 ### 4.4 참가자 MCP 서버 (직접 제작)
 
@@ -162,24 +173,21 @@ flowchart LR
 | --- | --- | --- |
 | 리전 | asia-northeast3 | 사용자와 가깝고, 세컨룩에서 쓴 리전 |
 | 최소 인스턴스 | 0 | 비용. 발표 직전에만 1로 올려 첫 응답 지연을 없앤다 |
-| 최대 인스턴스 | 2 | 메모리 세션이라 여러 인스턴스로 나뉘지 않게 |
+| 최대 인스턴스 | 1 (+ 세션 어피니티) | 대화 상태를 메모리에 두므로 "진행"·확인 답이 같은 인스턴스로 가야 한다 |
+| 시간대 | `TZ=Asia/Seoul` + tzdata | 컨테이너 기본은 UTC라 새벽에 날짜가 하루 어긋난다 |
+| 비밀 | Secret Manager `hondi-workspace-token` → `/app/.secrets/workspace_token.json`에 마운트 | 토큰을 이미지에 넣지 않는다 |
 | 메모리 | 1 GiB | MCP 하위 프로세스 포함 |
 | 요청 시간 제한 | 300초 | 6단계 실행이 3분까지 걸릴 수 있다 |
-| 인증 | 발표 기간만 공개 접근, 이후 비공개 | 시연 영상·심사용 |
+| 인증 | 기본 비공개(`--no-allow-unauthenticated`), 발표 때만 `-Public` | 캠프 계정 캘린더에 쓸 수 있는 서비스라 계속 열어 두면 위험하다 |
 | 서비스 계정 | 전용 계정 `hondi-agent@` | Vertex AI 사용자, Secret Manager 접근자 역할만 |
 
-배포 명령 (사용자가 배포를 지시할 때만 실행):
+배포는 `deploy.ps1` 한 번으로 한다 (API 켜기 → 실행 계정·권한 → 토큰을 Secret Manager에 올리기 → `gcloud run deploy --source .`). 이미지는 `Dockerfile`(python:3.12-slim, `adk web /app`)로 만들고, `.dockerignore`로 비밀 파일·문서·진단 스크립트를 뺀다.
 
-```bash
-adk deploy cloud_run \
-  --project $GOOGLE_CLOUD_PROJECT \
-  --region asia-northeast3 \
-  --service_name hondi-agent \
-  --with_ui \
-  ./hondi
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy.ps1          # 비공개
+powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Public  # 발표 때만
+gcloud run services proxy hondi-agent --project iceu-706 --region asia-northeast3 --port 8080  # 비공개 상태에서 보기
 ```
-
-막히면 세컨룩에서 성공한 `gcloud run deploy --source` 경로로 바꾼다.
 
 ### 4.8 선택: Gemini Enterprise, Agent Runtime
 
@@ -309,7 +317,7 @@ hondi/
 | 캠프 계정에서 OAuth 동의 화면 "내부"가 막힌다 | 중 | 외부 + 테스트 사용자로 바꾼다. 그래도 막히면 참가자 MCP의 가상 캘린더로 대신한다 |
 | Calendar MCP 도구가 반복 일정·Meet 링크를 지원하지 않는다 | 중 | 도구 목록을 보고 단일 일정 4개 생성으로 대신하거나, Meet 링크를 빼고 설명한다 |
 | Cloud Run에서 OAuth 토큰 갱신이 안 된다 | 중 | 발표 전에 토큰을 새로 받아 Secret Manager 새 버전으로 올린다 |
-| 메모리 세션이 인스턴스 재시작으로 사라진다 | 하 | 발표 중 최소 인스턴스 1, 최대 인스턴스 2 |
+| 메모리 세션이 인스턴스 재시작으로 사라진다 | 하 | 최대 인스턴스 1 + 세션 어피니티. 발표 직전에만 최소 인스턴스 1 |
 | ADK 버전 차이로 예제가 안 맞는다 | 중 | `google-adk==2.1.0` 고정. 업그레이드는 발표 후 |
 | 모델 호출 한도 초과 | 중 | 대체 모델 자동 전환, 시연 영상 미리 녹화 |
 
@@ -317,9 +325,9 @@ hondi/
 
 ## 12. 미정 사항
 
-- [ ] Gemini 기본 모델 ID와 대체 모델 ID, Vertex AI 리전 (12-05)
-- [ ] Calendar MCP 도구 이름과 인자 (`list_calendar_tools.py` 결과)
-- [ ] Cloud Run에서 Calendar OAuth 토큰을 갱신하는 방법 (refresh token을 Secret Manager에 둘지)
+- [x] Gemini 모델 `gemini-3.5-flash`, 위치 global (대체 모델 대신 자동 재시도)
+- [x] Calendar MCP 도구 9개와 인자 확인, 쓰기는 form elicitation으로 해결
+- [x] Cloud Run 토큰: refresh token이 든 토큰 파일을 Secret Manager에 두고 마운트, 갱신은 메모리에서 (TokenRelay)
 - [ ] 혼디 웹 화면을 만들지 여부 (12-05 점검 뒤)
 - [ ] Gemini Enterprise 등록 시 동적 토큰 처리 방법
 - [ ] 캠프 프로젝트의 비용 단가와 예산 알림 금액

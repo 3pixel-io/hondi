@@ -1,0 +1,26 @@
+# 비밀 정보 (이미지에 절대 넣지 않음)
+.env
+**/.env
+.secrets/
+client_secret*.json
+*token*.json
+
+# 이미지에 필요 없는 것
+.git/
+.github/
+.vscode/
+.venv/
+.adk/
+__pycache__/
+**/__pycache__/
+*.pyc
+docs/
+calendar_check/
+auth.py
+list_calendar_tools.py
+dump_calendar_schemas.py
+test_create_event.py
+test_calendar_raw.py
+eval_discover.py
+deploy.ps1
+*.zip
