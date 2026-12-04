@@ -1,5 +1,6 @@
-# 혼디 루트 에이전트 (12-05 1차 점검 범위: 프로필 → 병렬 탐색 → 정리 → 매칭)
-# 승인 → 일정 조율 → 모임 설계는 Calendar MCP 도구 목록을 보고 다음 단계에서 붙인다.
+# 혼디 루트 에이전트
+#   1턴: 프로필 → 탐색(병렬) → 정리 → 매칭 → "진행할까요?" (승인 대기)
+#   2턴: 사용자가 "진행" → 일정 조율(내 빈 시간 × 참가자 시간, 최대 5회) → 모임 설계(캘린더 등록·초대·진행안)
 import datetime
 import os
 import sys
@@ -14,11 +15,18 @@ from google.adk.tools.mcp_tool.mcp_session_manager import StdioConnectionParams
 from google.adk.tools.mcp_tool.mcp_toolset import McpToolset
 from mcp import StdioServerParameters
 
+from google.adk.tools.mcp_tool.mcp_session_manager import StreamableHTTPConnectionParams
+
 from .grounding import filter_opportunities, make_source_collector, reset_run_state
+from .router import CalendarReport, HondiRouter
+from .scheduling import create_meeting_event, mark_awaiting_approval, pick_slot, save_group
 from .schemas import Opportunities, Profile
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from workspace_auth import auth_header_provider  # noqa: E402  (캘린더 OAuth 토큰, .secrets/ 에서 읽음)
 load_dotenv(HERE / ".env", override=True)
+os.environ.setdefault("ADK_ENABLE_MCP_GRACEFUL_ERROR_HANDLING", "1")  # MCP 오류를 멈추지 않고 결과로 돌려받기
 MODEL_ID = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
 # 429(호출 한도)·503이 나면 기다렸다가 자동으로 다시 부른다 (최대 5번, 2초→4초→8초…)
 MODEL = Gemini(
@@ -127,18 +135,98 @@ matching_agent = LlmAgent(
    관심사와 시간이 모두 맞는 정기 모임(is_regular=true)이 있으면 '먼저 여기에 참여해 보는 것도 좋아요'라고 한 줄 덧붙인다.
 **모을 수 있는 사람**: '사용자 포함 n명 (기준 3명)'. 참가자마다 '데모 참가자 n · 맞는 관심사 · 지역 · 오프라인/온라인 · 맞는 시간'
 **판단 기록**: decisions를 순서대로 '본 것 → 한 일 → 이유' 한 줄씩
-**다음 단계**: enough=true면 '이 사람들과 첫 모임을 만들까요? 진행하면 캘린더 시간을 맞춰 볼게요.'
+**다음 단계**: enough=true면 아래를 그대로 쓴다.
+   '이 분들과 첫 모임을 만들까요? **진행**이라고 답해 주시면 이렇게 할게요.
+    1) 내 Google 캘린더에서 평일 저녁 빈 시간을 찾아 참가자 시간과 맞추기 (최대 5번 시도)
+    2) 매주 반복 일정 4회 만들기, 데모 참가자 초대, Google Meet 링크 추가
+
+    데모라서 초대 메일은 보내지 않아요. 그만두려면 **취소**라고 해 주세요.'
                enough=false면 가까운 행사 1개를 안내하고 register_interest로 관심 등록을 한 뒤 그 사실을 알린다.
 
 안전: 연락처·집 주소·차량 동승은 알려 주지 않고, 공공장소 모임만 제안한다.""",
     tools=[participant_mcp],
     output_key="match_result",
+    after_tool_callback=save_group,
+    after_agent_callback=mark_awaiting_approval,
+)
+
+# ── 5. 일정 조율 (Calendar MCP 읽기 + 코드로 시간 맞추기) ──────
+CALENDAR_URL = "https://calendarmcp.googleapis.com/mcp/v1"
+
+
+def _calendar(tools: list[str]) -> McpToolset:
+    return McpToolset(
+        connection_params=StreamableHTTPConnectionParams(url=CALENDAR_URL),
+        header_provider=auth_header_provider,
+        tool_filter=tools,
+    )
+
+
+TOMORROW = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
+TWO_WEEKS = (datetime.date.today() + datetime.timedelta(days=15)).isoformat()
+
+schedule_agent = LlmAgent(
+    name="schedule",
+    model=MODEL,
+    description="내 캘린더 빈 시간과 참가자 가능 시간을 맞춘다",
+    instruction=f"""오늘은 {TODAY}, 시간대는 Asia/Seoul이다. 사용자는 이미 진행을 승인했다.
+1) list_calendars로 사용자의 기본(primary) 캘린더 id(이메일)를 확인한다.
+2) suggest_time을 한 번 호출한다.
+   attendeeEmails=[그 id], startTime="{TOMORROW}T18:00:00", endTime="{TWO_WEEKS}T22:30:00",
+   durationMinutes=90, preferences={{"startHour":"18:00","endHour":"22:30","excludeWeekends":true,"pageSize":10}}
+3) 결과의 빈 시간들을 시간순으로 "시작|끝" 형식(예: 2026-12-09T18:00:00|2026-12-09T22:00:00, 오프셋 없이)으로 바꿔 pick_slot에 넘긴다.
+4) pick_slot 결과만 보고 해요체로 짧게 답한다. 계산을 직접 하거나 결과를 바꾸지 않는다.
+   **일정 맞추기**: attempts를 '시도 n/5 · 후보 · 결과' 한 줄씩
+   ok=true면 '확정: 12월 9일(수) 19:30-21:00'처럼 쓴다.
+   ok=false면 '5번 안에 모두 맞는 시간을 찾지 못했어요'라고 쓰고, 가까운 후보 2개를 보여 주며 고르게 한다.""",
+    tools=[_calendar(["list_calendars", "suggest_time"]), pick_slot],
+    output_key="schedule_text",
+)
+
+# ── 6. 모임 설계 (캘린더 쓰기: 승인·시간·초대 대상은 코드가 강제) ──
+meeting_agent = LlmAgent(
+    name="meeting",
+    model=MODEL,
+    description="반복 일정을 만들고 데모 참가자를 초대하며 진행안과 모집글을 쓴다",
+    instruction=f"""오늘은 {TODAY}. 사용자 프로필: {{profile}}
+확정된 시간: {{schedule}}
+모인 사람: {{group}}
+찾은 기회(장소 포함): {{opportunities}}
+
+schedule.ok가 false면 캘린더를 만들지 말고 '시간이 확정되지 않아 캘린더에는 만들지 않았어요'라고만 답한다.
+
+schedule.ok가 true면:
+1) create_meeting_event를 한 번 호출한다. 시간·반복(매주 4회)·Meet 링크·데모 초대·알림 끔은 코드가 정한다.
+   summary="[혼디] (관심사) 스터디 첫 모임",
+   location=찾은 기회 중 kind=장소 인 공공장소 이름이 있으면 그것, 없으면 "제주시 공공장소 (장소 확정 전)",
+   description=아래 진행안을 짧게.
+   결과가 waiting_user_confirmation이면 Google 확인 창은 다음 단계에서 코드가 보여 준다. 너는 그 얘기를 하지 않는다.
+2) 캘린더 등록 결과(성공·실패, 링크)는 네가 쓰지 않는다. 등록 결과 카드는 다음 단계에서 코드가 실제 결과로 쓴다.
+   '등록했어요', '등록하지 못했어요' 같은 말도 쓰지 않는다. 아래 두 가지만 해요체로 쓴다.
+   **첫 모임 진행안** (90분): 자기소개 15분 → 각자 목표 공유 15분 → 이번 달 교재·실습 정하기 30분 → 역할(진행·기록·자료) 나누기 15분 → 다음 주 할 일 15분
+   **오픈채팅 모집글**: 5줄 이내. 관심사, 요일·시간, 장소(공공장소)·온라인 병행, 대상(입문 환영)을 담는다. 연락처는 넣지 않는다.
+   마지막 줄: '2주 뒤에 출석과 만족도를 여쭤보고 다음 주제를 제안할게요.'""",
+    tools=[create_meeting_event],
+    output_key="meeting_result",
 )
 
 # ── 루트 ─────────────────────────────────────────────────
-root_agent = SequentialAgent(
-    name="hondi",
-    description="혼디: 모임이 없으면 만들어 주는 제주 관심사 모임 에이전트",
+discover = SequentialAgent(
+    name="discover",
+    description="프로필 → 탐색 → 정리 → 매칭, 끝에 승인을 묻는다",
     sub_agents=[profile_agent, explore_parallel, organize_agent, matching_agent],
     before_agent_callback=reset_run_state,
+)
+
+create = SequentialAgent(
+    name="create",
+    description="승인 후: 일정 조율 → 모임 설계",
+    sub_agents=[schedule_agent, meeting_agent, CalendarReport(name="calendar_report")],
+)
+
+root_agent = HondiRouter(
+    name="hondi",
+    description="혼디: 모임이 없으면 만들어 주는 제주 관심사 모임 에이전트",
+    discover=discover,
+    create=create,
 )

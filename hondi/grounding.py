@@ -15,6 +15,10 @@ def reset_run_state(callback_context) -> None:
         st[f"sources_{k}"] = []
     st["search_widgets"] = []
     st["opportunities"] = {}
+    st["group"] = {}
+    st["schedule"] = {}
+    st["phase"] = "discover"
+    st["approved"] = False
     st["today"] = datetime.date.today().isoformat()
     return None
 
@@ -74,5 +78,8 @@ def filter_opportunities(callback_context) -> None:
     data["items"] = kept
     data["regular_meetup_count"] = sum(1 for it in kept if it.get("kind") == "모임" and it.get("is_regular"))
     data["dropped"] = {k: v for k, v in dropped.items() if v}
+    # 판단 문장은 모델이 필터 전에 쓴 것이라, 출처가 확인된 정기 모임이 0개면 코드가 문장을 고친다
+    if data["regular_meetup_count"] == 0:
+        data["judgement"] = "관련 커뮤니티와 행사는 있지만, 출처가 확인된 '매주 모이는' 정기 모임은 찾지 못했어요."
     st["opportunities"] = data
     return None
