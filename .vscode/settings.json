@@ -1,0 +1,7 @@
+{
+  // 혼디 터미널은 캠프 계정 전용 gcloud 설정을 쓴다 (세컨룩의 gcloud·ADC와 분리)
+  "terminal.integrated.env.windows": {
+    "CLOUDSDK_CONFIG": "${workspaceFolder}\\.secrets\\gcloud"
+  },
+  "python.terminal.useEnvFile": true
+}

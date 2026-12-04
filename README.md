@@ -8,6 +8,8 @@
 
 | 경로 | 내용 |
 | --- | --- |
+| `hondi/` | 혼디 루트 에이전트: 프로필 → 병렬 탐색(Google 검색) → 정리 → 매칭 |
+| `participant_mcp/` | 참가자 MCP 서버 (데모 참가자, 조건 완화 순서를 코드로 고정) |
 | `calendar_check/` | 1단계 연결 확인용 ADK 에이전트 (Calendar MCP로 내 일정 읽기) |
 | `auth.py` | Calendar OAuth 로그인. 토큰은 `.secrets/`에만 저장 |
 | `workspace_auth.py` | MCP 호출용 토큰 갱신 (TokenRelay) |
@@ -20,6 +22,7 @@
 uv venv --python 3.12
 uv pip install -r requirements.txt
 copy calendar_check\.env.example calendar_check\.env   # 프로젝트 ID 입력
+copy hondi\.env.example hondi\.env
 python auth.py                 # client_secret.json 필요 (커밋 금지)
 python list_calendar_tools.py
 adk web .

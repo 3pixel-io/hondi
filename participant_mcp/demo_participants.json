@@ -1,0 +1,90 @@
+[
+  {
+    "id": "demo-01",
+    "display_name": "데모 참가자 1",
+    "interests": ["AI 에이전트", "바이브 코딩", "LLM"],
+    "level": "입문",
+    "region": "제주시 아라동",
+    "area": "제주시 동지역",
+    "age_band": "20대",
+    "online_ok": true,
+    "availability": [{"day": "수", "start": "19:00", "end": "22:00"}, {"day": "목", "start": "19:30", "end": "22:00"}]
+  },
+  {
+    "id": "demo-02",
+    "display_name": "데모 참가자 2",
+    "interests": ["개발 스터디", "파이썬", "웹 개발"],
+    "level": "입문",
+    "region": "제주시 조천읍",
+    "area": "제주시 읍면",
+    "age_band": "30대",
+    "online_ok": true,
+    "availability": [{"day": "수", "start": "19:00", "end": "21:30"}, {"day": "금", "start": "20:00", "end": "22:00"}]
+  },
+  {
+    "id": "demo-03",
+    "display_name": "데모 참가자 3",
+    "interests": ["데이터 분석", "개발 스터디", "AI"],
+    "level": "중급",
+    "region": "제주시 애월읍",
+    "area": "제주시 읍면",
+    "age_band": "20대",
+    "online_ok": true,
+    "availability": [{"day": "화", "start": "19:00", "end": "21:00"}, {"day": "수", "start": "19:30", "end": "22:00"}]
+  },
+  {
+    "id": "demo-04",
+    "display_name": "데모 참가자 4",
+    "interests": ["배드민턴", "풋살"],
+    "level": "입문",
+    "region": "제주시 노형동",
+    "area": "제주시 동지역",
+    "age_band": "20대",
+    "online_ok": false,
+    "availability": [{"day": "화", "start": "19:00", "end": "21:00"}, {"day": "토", "start": "10:00", "end": "13:00"}]
+  },
+  {
+    "id": "demo-05",
+    "display_name": "데모 참가자 5",
+    "interests": ["영화 토론", "독서 모임"],
+    "level": "입문",
+    "region": "제주시 일도동",
+    "area": "제주시 동지역",
+    "age_band": "30대",
+    "online_ok": true,
+    "availability": [{"day": "목", "start": "19:30", "end": "22:00"}]
+  },
+  {
+    "id": "demo-06",
+    "display_name": "데모 참가자 6",
+    "interests": ["오름 트레킹", "올레길"],
+    "level": "입문",
+    "region": "제주시 구좌읍",
+    "area": "제주시 읍면",
+    "age_band": "20대",
+    "online_ok": false,
+    "availability": [{"day": "일", "start": "08:00", "end": "12:00"}]
+  },
+  {
+    "id": "demo-07",
+    "display_name": "데모 참가자 7",
+    "interests": ["바이브 코딩", "앱 만들기"],
+    "level": "입문",
+    "region": "서귀포시 대정읍",
+    "area": "서귀포시",
+    "age_band": "20대",
+    "online_ok": true,
+    "availability": [{"day": "토", "start": "14:00", "end": "17:00"}]
+  },
+  {
+    "id": "demo-08",
+    "display_name": "데모 참가자 8",
+    "interests": ["풋살", "러닝"],
+    "level": "중급",
+    "region": "제주시 연동",
+    "area": "제주시 동지역",
+    "age_band": "30대",
+    "online_ok": false,
+    "availability": [{"day": "월", "start": "20:00", "end": "22:00"}, {"day": "목", "start": "20:00", "end": "22:00"}]
+  }
+]
