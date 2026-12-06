@@ -751,7 +751,7 @@
     const cells = [0, 1, 2, 3].map((i) => { const d = addDays(s.start, 7 * i);
       const who = (rotNow[i] ? ` · 진행 ${esc(rotNow[i])}` : "");
       return `<div class="wk ${cls[i]}"><span class="d">${mmdd(d)} (${DAYS[d.getDay()]})</span><span class="l">${labels[i]}${who}</span></div>`; }).join("");
-    return `<div class="weeks"><div class="weeks-head"><span>Google 캘린더 반복 일정 · ${esc(ev.attendees)}명 초대 (초대 메일 발송 없음)</span>
+    return `<div class="weeks"><div class="weeks-head"><span>Google 캘린더 반복 일정 · ${ev.no_guests ? `함께하는 사람 ${esc(ev.attendees)}명` : `${esc(ev.attendees)}명 초대 (초대 메일 발송 없음)`}</span>
       <span>${s.chosen_by_user ? "직접 고른 시간" : "내 일정 겹침 없음"}</span></div><div class="weeks-row">${cells}</div></div>`;
   }
 

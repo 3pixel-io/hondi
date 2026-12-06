@@ -16,6 +16,16 @@
 
 배포: Cloud Run(웹 앱, 서울) + Agent Runtime(Gemini Enterprise, us-central1). 측정 원본은 [docs/혼디_측정결과.md](docs/혼디_측정결과.md)에 있다.
 
+### 5분 안에 확인하는 법
+
+| 확인할 것 | 방법 | 기대 결과 |
+| --- | --- | --- |
+| 코드 규칙이 지켜지는가 | `python -m pytest -q` (네트워크·키 없이 실행, `pytest.ini`가 `tests/`만 돌린다) | `49 passed` |
+| 문법 오류가 없는가 | `python -m compileall -q .` · `node --check web/app.js` | 출력 없음 |
+| 에이전트 구성 | `hondi/agent.py`(에이전트 정의) → `hondi/router.py`(단계별 분기) → `hondi/meetings.py`(같은 모임 확인) 순서로 읽는다 | 아래 [B](#b-에이전트-설계) 표와 같은 구조 |
+| 측정 수치의 근거 | `docs/eval_results.json`(원자료), `docs/혼디_측정결과.md`(정리) | 10/10, 42.7초, 0건 |
+| 비밀 정보가 없는가 | 저장소·제출 zip에 `.env`, `client_secret*.json`, `.secrets/`가 없다 | CI가 매번 검사 |
+
 ### 심사 요약: 평가 항목별 근거
 
 > 이 표만 읽어도 평가 항목마다 무엇을 했고 어디서 확인하는지 알 수 있게 정리했다. 숫자는 모두 저장소 안의 테스트·측정 파일로 다시 확인할 수 있다.
@@ -27,8 +37,8 @@
 | B. 에이전트 설계 (20) | 라우터 + 찾기·만들기 두 흐름. 판단 지점 3곳(조건 완화, 같은 모임 확인, 일정 조율)에서 스스로 다음 수를 고른다. 틀은 코드, 선택은 모델 | [B](#b-에이전트-설계), `hondi/agent.py`, `hondi/router.py` |
 | C. 기술 선택 적합성 (10) | ADK 병렬·순차·커스텀 에이전트, Google 검색 그라운딩, Calendar MCP, 직접 만든 참가자 MCP, Agent Skill. RAG·A2A는 안 쓴 이유를 밝힘 | [C](#c-기술-선택과-이유) |
 | D. 동작·배포 (10) | Cloud Run 공개 배포 + Gemini Enterprise 등록. 자동 시나리오 10/10, 단위 테스트 49/49, GitHub Actions CI | [D](#d-동작배포), `tests/`, `.github/workflows/ci.yml` |
-| E. 결과 전달 (15) | 완료 화면 "혼디가 대신한 일"이 이번 요청의 실제 값(검색 수·에이전트 수·사람 수·등록 횟수·걸린 시간)을 보여 준다. 시연 영상 2분 30초 | [E](#e-결과), `web/app.js` `workCard` |
-| F. 개인 이해·기여도 (5) | 기획, 에이전트 설계, 코드, MCP 서버, 웹 화면, 배포, 측정을 혼자 했다 | 저장소 전체 |
+| E. 결과 전달 (15) | 완료 화면 "혼디가 대신한 일"이 이번 요청의 실제 값(검색 수·에이전트 수·사람 수·등록 횟수·걸린 시간)을 보여 준다. 시연 영상 1분 53초 (실제 배포 화면) | [E](#e-결과), `web/app.js` `workCard` |
+| F. 개인 이해·기여도 (5) | 기획, 에이전트 설계, 코드, MCP 서버, 웹 화면, 배포, 측정을 혼자 했다. 직접 내린 결정과 이유는 [아래 표](#직접-내린-설계-결정과-이유) | 저장소 전체 |
 
 ![처리 흐름](docs/혼디_처리흐름.png)
 
@@ -178,7 +188,9 @@ flowchart LR
 | `auth.py`, `workspace_auth.py` | Calendar OAuth 로그인과 토큰 전달 (토큰은 `.secrets/`) |
 | `Dockerfile`, `deploy.ps1` | Cloud Run 배포 |
 | `hondi/calendar_auth.py`, `hondi/ge_view.py`, `deploy_agent_engine.ps1`, `ge_auth.ps1` | Gemini Enterprise 배포와 사용자 토큰 처리 |
-| `docs/` | 기획서, PRD, Tech Stack PRD, 디자인 시스템 PRD, 처리 흐름, 측정 결과 |
+| `docs/` | 기획서, PRD, Tech Stack PRD, 디자인 시스템 PRD, 처리 흐름, 측정 결과, 포트폴리오(국·영문) |
+| `check_model.py`, `list_calendar_tools.py`, `dump_calendar_schemas.py`, `test_calendar_raw.py`, `test_create_event.py`, `calendar_check/` | 개발 초기 연결 확인용 스크립트 (실제 계정이 필요해 테스트·CI에서 제외) |
+| `pytest.ini` | 테스트는 `tests/`만 실행 (위 연결 확인용 스크립트가 실수로 돌지 않게) |
 
 ### 로컬 실행 (Windows PowerShell)
 
@@ -194,7 +206,7 @@ uv run uvicorn server:app --port 8080  # http://localhost:8080
 ### 테스트
 
 ```powershell
-uv run --with pytest pytest -q tests      # 단위 테스트 (네트워크 없음)
+uv run --with pytest pytest -q            # 단위 테스트 49개 (네트워크 없음, tests/만)
 uv run python eval_discover.py 10         # 앞부분 10회 (캘린더 쓰기 없음)
 uv run python eval_discover.py cases      # 예외 경로 4가지
 ```
@@ -204,8 +216,39 @@ uv run python eval_discover.py cases      # 예외 경로 4가지
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Warm          # Cloud Run, 서버를 항상 켜 둠 (시연 기간)
 powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Private       # 비공개
+powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Warm -NoGuests # 캘린더 사용 한도에 걸렸을 때: 참석자 없이 등록
 powershell -ExecutionPolicy Bypass -File .\deploy_agent_engine.ps1   # Agent Runtime (Gemini Enterprise)
 ```
+
+### 직접 내린 설계 결정과 이유
+
+| 결정 | 이유 |
+| --- | --- |
+| 같은 모임 확인은 모델이 아니라 코드(`meetings.py`) | 모델에 맡겼을 때 인원 판단이 3명, 4명으로 흔들렸다. 같은 입력에는 같은 답이 나와야 한다 |
+| 일정 맞추기를 코드로 (`schedule_code.py`) | 승인 뒤 시간이 약 80초에서 약 8초로 줄었다. 5번 안에 못 맞추면 후보 2개를 보여 준다 |
+| 캘린더 쓰기 전 확인 두 번 | 되돌리기 어려운 일이라 혼디 승인 + Google 확인 창을 모두 거친다. 400 오류의 원인이 사용자 확인(elicitation)인 것을 찾아 흐름을 직접 구현했다 |
+| 초대 메일을 보내지 않음 | 시연 참가자는 가상 프로필(`@example.com`)이라 실제 사람에게 연락하지 않는다 |
+| 입장 코드 대신 호출 제한 | 누구나 바로 열어 볼 수 있게 공개하고, 남용은 접속 주소별·전체 제한으로 막는다 |
+
+코드는 AI 코딩 도구와 함께 썼고, 위 결정과 구조는 직접 정하고 설명할 수 있다.
+
+### 한계와 다음 단계
+
+| 지금 | 다음 |
+| --- | --- |
+| 참가자는 데모 26명 (실제 개인정보 없음) | 제주 시범: 동의받은 실제 참가자, 관심사·가능 시간만 받음 |
+| 열린 모임·대기는 서버 메모리 (재시작하면 사라져서 시연 기간엔 서버를 켜 둠) | 데이터베이스로 옮김 |
+| Gemini Enterprise에는 모임장 수락 화면이 없어 신청 즉시 확정 | 수락 흐름을 대화형으로 추가 |
+| 시연 계정이 Google 캘린더 사용 한도(외부 초대 수)에 걸릴 수 있음 | `deploy.ps1 -NoGuests`: 참석자 없이 모임장 일정만 등록, 인원은 혼디 안에서 그대로 셈 |
+
+### 검증 기록 (2026-12-07, 제출 직전)
+
+| 항목 | 결과 |
+| --- | --- |
+| 단위 테스트 `pytest -q` | 49 passed |
+| 문법 `compileall`, `node --check web/app.js` | 오류 없음 |
+| 비밀 패턴 검사 (API 키, OAuth 비밀, 개인 키, 토큰) | 0건 |
+| 제출 zip에서 제외 | `.env`, `client_secret.json`, `.secrets/`, `.venv/`, 캐시, 세션 DB |
 
 ### 보안과 약관
 

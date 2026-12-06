@@ -2,9 +2,10 @@
 # 사용: .\deploy.ps1             → 누구나 접속 (캘린더 등록까지. 대신 접속 주소별 10분에 검색 40번·등록 시작 6번, 전체 제한)
 #       .\deploy.ps1 -Private    → 본인만 접속 (프록시로만)
 #       .\deploy.ps1 -Warm       → 서버를 항상 켜 둠 (최소 인스턴스 1: 점검·발표 기간용. 열린 모임·대기·대화가 잠들어 사라지지 않게, 첫 접속도 빠르게)
+#       .\deploy.ps1 -Warm -NoGuests → 캘린더 일정에 참석자(@example.com)를 넣지 않음 (Google 캘린더 사용 한도에 걸렸을 때)
 #       (-Open 은 예전 옵션: 이제 기본이라 붙여도 같음. 입장 코드는 없앰)
 # 비밀 정보는 화면에 출력하지 않는다. 캘린더 토큰은 Secret Manager에만 올린다.
-param([switch]$Private, [switch]$Open, [switch]$Warm)
+param([switch]$Private, [switch]$Open, [switch]$Warm, [switch]$NoGuests)
 
 $ErrorActionPreference = "Stop"
 $PROJECT = "iceu-706"
@@ -58,7 +59,7 @@ $access = if ($Private) { "--no-allow-unauthenticated" } else { "--allow-unauthe
 gcloud run deploy $SERVICE `
   --project $PROJECT --region $REGION --source . --quiet `
   --service-account $SA `
-  --set-env-vars "GOOGLE_GENAI_USE_VERTEXAI=TRUE,GOOGLE_CLOUD_PROJECT=$PROJECT,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.5-flash,HONDI_FALLBACK_MODEL=gemini-3.5-flash-lite,HONDI_PARALLEL=1" `
+  --set-env-vars "GOOGLE_GENAI_USE_VERTEXAI=TRUE,GOOGLE_CLOUD_PROJECT=$PROJECT,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.5-flash,HONDI_FALLBACK_MODEL=gemini-3.5-flash-lite,HONDI_PARALLEL=1,HONDI_NO_GUESTS=$(if ($NoGuests) { 1 } else { 0 })" `
   --set-secrets "/app/.secrets/workspace_token.json=${SECRET}:latest" `
   --min-instances $(if ($Warm) { 1 } else { 0 }) --max-instances 1 --session-affinity `
   --memory 1Gi --cpu 1 --timeout 300 `

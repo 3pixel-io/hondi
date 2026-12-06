@@ -313,12 +313,19 @@ def with_account(link: str, owner: str) -> str:
     return f"{link}{'&' if '?' in link else '?'}authuser={quote(owner)}"
 
 
-def calendar_event_from_result(result: Any, args: dict, owner: str = "") -> dict:
+def calendar_event_from_result(result: Any, args: dict, owner: str = "", n: Optional[int] = None) -> dict:
     meet = _find_strings(result, "meet.google.com")
     link = _find_strings(result, "calendar.google.com") or _find_strings(result, "google.com/calendar")
     return {"ok": True, "error": "", "meet": meet[0] if meet else "", "link": link[0] if link else "",
             "summary": args.get("summary", ""), "location": args.get("location", ""),
-            "attendees": len(args.get("attendees", [])), "follow_up": follow_up_date(args.get("startTime", ""))}
+            "attendees": n if n is not None else len(args.get("attendees", [])), "no_guests": "attendees" not in args,
+            "follow_up": follow_up_date(args.get("startTime", ""))}
+
+
+def no_guests() -> bool:
+    """HONDI_NO_GUESTS=1: 캘린더 일정에 참석자(@example.com)를 넣지 않는다.
+    시연 계정이 Google 캘린더 사용 한도(외부 초대 수)에 걸렸을 때 쓴다. 모임 인원은 혼디 안에서 그대로 센다."""
+    return os.getenv("HONDI_NO_GUESTS", "").strip().lower() in ("1", "true", "yes")
 
 
 _URL = re.compile(r"(https?://|www\.)\S+", re.I)
@@ -381,13 +388,17 @@ async def create_meeting_event(summary: str, location: str, description: str, to
         # 연락처는 넘기지 않는다: 참석자끼리 서로의 이메일을 못 보고, 남을 초대하거나 일정을 바꾸지 못한다 (모임장만 변경)
         "guestPermissions": {"guestsCanSeeGuests": False, "guestsCanInviteOthers": False, "guestsCanModify": False},
     }
+    if no_guests():   # 캘린더 사용 한도 대비: 참석자 없이 모임장 일정만 만든다
+        args.pop("attendees", None)
+        args.pop("guestPermissions", None)
+    st["guest_n"] = len(members)
     r = await call_tool(calendar_headers(st), "create_event", args)
     if r["status"] == "input_required":
         st["pending_google"] = {"args": args, **{k: r[k] for k in ("message", "question", "choices", "request_state")}}
         return {"status": "waiting_user_confirmation",
                 "note": "Google이 사용자 확인을 요청했어요. 확인 창은 다음 단계에서 코드가 사용자에게 보여 준다. 등록됐다고 말하지 말 것."}
     if r["status"] == "done":
-        st["calendar_event"] = calendar_event_from_result(r["result"], args, st.get("calendar_owner", ""))
+        st["calendar_event"] = calendar_event_from_result(r["result"], args, st.get("calendar_owner", ""), st.get("guest_n"))
         from .meetings import register  # noqa: PLC0415  (열린 모임으로 기록: 나중에 같은 조건으로 오면 참여자로)
         st["open_meeting_id"] = register(st, st["calendar_event"], _session_id(tool_context))["id"]
         return {"status": "created"}

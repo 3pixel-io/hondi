@@ -81,7 +81,7 @@ def render_report(state: dict) -> tuple[str, str]:
             f"- 제목: {ev.get('summary', '')}",
             f"- 첫 모임: {when}, 매주 4회",
             f"- 장소: {ev.get('location', '')}",
-            f"- 초대: {ev.get('attendees', 0)}명 (초대 메일 발송 없음)",
+            (f"- 함께하는 사람: {ev.get('attendees', 0)}명 (캘린더에는 모임장 일정만 등록)" if ev.get("no_guests") else f"- 초대: {ev.get('attendees', 0)}명 (초대 메일 발송 없음)"),
             f"- Meet 링크: {ev['meet']}" if ev.get("meet") else "- Meet 링크: 캘린더 일정에서 확인해 주세요",
         ]
         if ev.get("follow_up"):
@@ -130,7 +130,7 @@ class HondiRouter(BaseAgent):
         elif choice == "DENY_ONCE" or "UserDenied" in str(r.get("error", "")):
             new_state["calendar_event"] = {"ok": False, "denied": True}
         elif r["status"] == "done":
-            new_state["calendar_event"] = calendar_event_from_result(r["result"], args, state.get("calendar_owner", ""))
+            new_state["calendar_event"] = calendar_event_from_result(r["result"], args, state.get("calendar_owner", ""), state.get("guest_n"))
             new_state["open_meeting_id"] = meetings.register(state, new_state["calendar_event"], meetings.owner_of_state(state, ctx.session.id))["id"]   # 열린 모임으로 기록
         else:
             new_state["calendar_event"] = {"ok": False, "error": r.get("error", "")}
