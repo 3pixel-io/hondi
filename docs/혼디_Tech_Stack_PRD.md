@@ -1,11 +1,11 @@
 # 혼디 (Hondi) Tech Stack PRD
 
-> 제주 관심사 모임 에이전트 혼디를 무엇으로, 어떻게 만들고 배포하는지 정한다.
+> 관심사 모임 에이전트 혼디(첫 시범 지역: 제주)를 무엇으로, 어떻게 만들고 배포하는지 정한다.
 
 | 항목 | 내용 |
 | --- | --- |
-| 문서 상태 | v0.2 (12-04 구현 결과 반영) |
-| 작성일 | 2026-12-04 |
+| 문서 상태 | v0.3 (12-05 구현 결과 반영) |
+| 작성일 | 2026-12-04 (수정 2026-12-05) |
 | 작성자 | 노은철 |
 | 기준 문서 | 혼디 기획서 (docx 기준본), 혼디 PRD, 혼디 디자인 시스템 PRD |
 | 개발 환경 | Windows, Python 3.12, uv |
@@ -31,15 +31,15 @@
 | --- | --- | --- | --- |
 | 언어 | Python | 3.12 | 확정 |
 | 패키지 관리 | uv | `uv venv --python 3.12` | 확정 |
-| 에이전트 프레임워크 | Google ADK | `google-adk==2.1.0` | 확정 |
+| 에이전트 프레임워크 | Google ADK | `google-adk==2.16.0` (로컬·Agent Runtime과 같은 버전) | 확정 |
 | MCP 클라이언트·서버 | MCP Python SDK | `mcp==1.26.0` | 확정 |
-| 모델 | Vertex AI Gemini | `gemini-3.5-flash`, 위치 global, 429·503 자동 재시도 5회 | 확정 |
+| 모델 | Vertex AI Gemini | `gemini-3.5-flash`, 위치 global, 429·503 재시도 3회 → 대체 모델, 호출 1회 60초 제한 | 확정 |
 | 웹 검색 | Gemini의 Google 검색 근거 (grounding) | 탐색 에이전트 3개에만 켬 | 확정 |
-| 캘린더 | Google Calendar MCP | `calendarmcp.googleapis.com`, OAuth 범위 calendar | 연결 확인 중 |
+| 캘린더 | Google Calendar MCP | `calendarmcp.googleapis.com`, OAuth 범위 calendar. 쓰기는 form elicitation(사용자 확인) | 확정 |
 | 참가자 데이터 | 직접 만든 참가자 MCP 서버 | 파일(JSON) 기반 | 12-04 제작 |
-| 고정 지식 | ADK Skill | `SKILL.md` (모임 진행 규칙) | 12-06 |
-| 화면 | ADK 웹 화면 → 필요하면 혼디 웹 화면 | HTML·CSS·JS, 빌드 도구 없음 | 12-05 점검 뒤 결정 |
-| 배포 | Cloud Run | asia-northeast3, 최소 인스턴스 0 | 12-06 |
+| 고정 지식 | Skill 파일 | `hondi/skills/meetup-plan/SKILL.md` (모임 진행 규칙) | 12-05 완료 |
+| 화면 | 혼디 웹 앱 (FastAPI `server.py` + `web/`) | HTML·CSS·JS, 빌드 도구 없음, NDJSON 스트리밍 | 12-05 완료 |
+| 배포 | Cloud Run | asia-northeast3, 최소 인스턴스 0(-Warm이면 1), 공개 + 호출 제한 | adk web판 12-04 배포, 웹 앱판 배포 대기 |
 | 비밀 정보 | 로컬 `.secrets/`, 배포 Secret Manager | | 확정 |
 | 개발 도구 | Antigravity (바이브 코딩) | | 확정 |
 | 선택 | Gemini Enterprise 등록, Agent Runtime | | 미정 |
@@ -84,16 +84,19 @@ flowchart LR
 
 ## 4. 구성 요소별 결정
 
-### 4.1 에이전트: Google ADK 2.1.0
+### 4.1 에이전트: Google ADK 2.16.0
 
 | 하위 에이전트 | ADK 구성 | 모델 호출 | 도구 |
 | --- | --- | --- | --- |
-| 프로필 | `LlmAgent` + `output_schema` (Pydantic) | 1회 | 없음 |
-| 기회 탐색 ×3 | `ParallelAgent` 아래 `LlmAgent` 3개, 이어서 정리 단계 | 3회 + 정리 1회 | Google 검색 |
-| 매칭 | 라우터 (분기는 코드, 설명 문장만 모델) | 1~3회 | 참가자 MCP |
-| 승인 | Human-in-the-loop 확인 단계 | 0회 | 없음 |
-| 일정 조율 | `LoopAgent` (`max_iterations=5`) | 최대 5회 | Calendar MCP, 참가자 MCP |
-| 모임 설계 | `LlmAgent` + Skill | 1~2회 | Calendar MCP, SKILL.md |
+| 라우터 | `BaseAgent` (코드): 단계(phase)별 분기, 승인·역할·열린 모임·Google 확인 답 처리 | 0회 | 열린 모임·대기 (`meetings.py`) |
+| 프로필 | `LlmAgent` + `output_schema` (Pydantic). 사용자가 고친 조건이 있으면 모델 호출 없이 그대로 씀 | 1회 (고쳤으면 0회) | 없음 |
+| 기회 탐색 ×3 | `ParallelAgent` 아래 `LlmAgent` 3개 | 3회 | Google 검색 |
+| 정리 | `LlmAgent` + 출력 스키마 + 코드 필터(날짜·지역·출처) | 1회 | 없음 |
+| 검색 추천 | `BaseAgent` (코드) | 0회 | 없음 |
+| 매칭 | `LlmAgent` + 참가자 MCP. 완화 순서·기준 인원·최대 인원은 MCP 서버 코드 | 1회 | 참가자 MCP |
+| 일정 맞추기 | `BaseAgent` (코드, 최대 5번 시도) | 0회 | Calendar MCP (읽기) |
+| 모임 설계 | `LlmAgent` + Skill. 시간·초대·진행 순서는 코드가 넣음 | 1~2회 | SKILL.md, Calendar MCP (쓰기) |
+| 등록 결과 | `BaseAgent` (코드) | 0회 | 없음 |
 
 **원칙: 판단의 틀은 코드, 틀 안의 선택은 모델**
 - 기준 인원(3명), 조건 완화 순서(관심사 → 지역·온라인 → 관심 등록), 최대 반복(5회)은 Python 상수와 분기로 고정한다.
@@ -110,9 +113,12 @@ flowchart LR
 
 - **인증**: API 키를 쓰지 않는다. 로컬은 `gcloud auth application-default login`, Cloud Run은 서비스 계정으로 호출한다.
 - **기본 모델**: `gemini-3.5-flash` (위치 global). 6단계를 3분 안에 끝내려면 응답 속도가 중요하다.
-- **호출 한도**: 12-04 첫 실행에서 429가 났다. `Gemini(retry_options=HttpRetryOptions(attempts=5, initial_delay=2, http_status_codes=[429, 503]))`로 자동 재시도한다. 탐색 3개는 병렬(`HONDI_PARALLEL=1`)이 기본이고, 한도가 빡빡하면 0으로 차례 실행한다.
-- **대체 모델**: 429·503이 나면 다른 모델 ID로 한 번 바꿔 다시 부른다. 모델 ID 두 개는 환경 변수로 둔다.
-- **검색 근거**: 탐색 에이전트 3개에만 Google 검색 도구를 켠다. 출처는 응답의 `groundingMetadata.groundingSupports`에서 코드로 붙인다. 제목만 보고 붙이면 "출처 없음"이 뜨는 것을 검증 스크립트(`hondi_search_test.mjs`)로 확인했다.
+- **호출 한도**: 12-04 첫 실행에서 429가 났다. `HttpRetryOptions(attempts=3, initial_delay=2, http_status_codes=[429, 503])`로 재시도한다. 탐색 3개는 병렬(`HONDI_PARALLEL=1`)이 기본이고, 한도가 빡빡하면 0으로 차례 실행한다.
+- **대체 모델** (`hondi/fallback_model.py`, `FallbackGemini`): 재시도 뒤에도 429·503이면 `HONDI_FALLBACK_MODEL`로 바꿔 다시 부른다. 한 번 바뀌면 2분 동안 모든 단계가 대체 모델을 써서 같은 기다림을 반복하지 않는다. 값이 없으면 5회 재시도만 한다. 프로젝트에서 쓸 수 있는지는 `check_model.py`로 확인한다.
+- **제한 시간**: 모델 호출 1회가 60초(`HONDI_CALL_TIMEOUT`)를 넘으면 끊는다. 12-05에 응답 없이 7분 넘게 멈춘 일이 있어 넣었다.
+- **느린 호출 동시 요청(hedged request)**: 주 모델이 20초(`HONDI_HEDGE_SEC`) 안에 답하지 않으면 같은 요청을 대체 모델에도 보내 먼저 온 답을 쓰고 나머지는 취소한다. 12-05 로그에서 검색 호출 하나가 60초 멈춰 전체가 90초 걸렸고, 대체 모델은 같은 요청에 3초 만에 답했다. 보통 호출은 8~15초라 추가 호출은 가끔만 생긴다.
+- **판단 지점은 코드로**: 일정 맞추기(빈 시간 조회 → 참가자 시간 계산 → 최대 5회 → 후보 2개)는 모델 없이 코드(`hondi/schedule_code.py`)가 한다. 모델을 도구마다 오가게 했을 때 약 60초, 코드로 약 1초다.
+- **검색 근거**: 탐색 에이전트 3개에만 Google 검색 도구를 켠다. 출처는 응답의 `groundingMetadata.groundingSupports`에서 코드로 붙인다. 12-05부터 **출처 번호 방식**: 코드가 문장 끝에 `[e1]` 같은 번호를 넣고(위치는 UTF-8 바이트 기준 `end_index`), 정리 모델은 번호만 고르고, 코드가 번호를 제목·주소로 바꾼다. 긴 주소를 모델이 옮겨 적지 않아 빠르고, 출처를 지어낼 수 없다. 제목만 보고 붙이면 "출처 없음"이 뜨는 것을 검증 스크립트(`hondi_search_test.mjs`)로 확인했다.
 - **검색 위젯**: `groundingMetadata.searchEntryPoint`의 HTML을 결과 옆에 그대로 보여 준다. 검색 결과는 저장·캐시하지 않는다.
 
 ### 4.3 Google Calendar MCP
@@ -146,7 +152,7 @@ flowchart LR
 | --- | --- |
 | 구현 | MCP Python SDK (`mcp==1.26.0`), FastMCP 방식 |
 | 전송 | stdio (같은 컨테이너에서 ADK가 하위 프로세스로 띄움) |
-| 데이터 | `participants/demo_participants.json` (가상 프로필 8~12명) |
+| 데이터 | `participant_mcp/demo_participants.json` (가상 프로필 26명: 제주 12·서울 5·부산 5·인천 4) + 실제 대기자(대기 목록 파일, 7일 기한) |
 | 도구 | `search_participants`, `get_availability`, `register_interest` |
 | 쓰기 | `register_interest`만. 로컬 파일, Cloud Run에서는 메모리 (재시작 시 사라짐) |
 
@@ -154,18 +160,23 @@ flowchart LR
 
 ### 4.5 Skill
 
-- `skills/meeting-host/SKILL.md`: 첫 모임 진행안 형식(자기소개, 목표, 교재, 역할), 모집글 형식, 공공장소 원칙, 장소 후보(제주 청년다락 등 공개 정보 요약과 출처).
+- `hondi/skills/meetup-plan/SKILL.md`: 첫 모임 진행안(90분 다섯 칸), 오픈채팅 모집글(5줄), 공공장소 원칙, 지어내지 않기, 2주 뒤 후속 문장.
+- 불러오기: 모임 설계 에이전트가 시작할 때 코드(`load_skill`)가 SKILL.md 본문을 읽어 지시문에 넣는다. 규칙을 바꿀 때 코드 대신 SKILL.md만 고친다. ADK의 Skill 도구 기능은 쓰지 않았다(표준 SKILL.md 형식만 따름).
 - RAG를 쓰지 않는 이유: 고정 정보가 한 페이지 분량이고, 최신 정보는 검색 근거가 더 정확하다.
 
 ### 4.6 화면
 
-| 단계 | 화면 | 이유 |
-| --- | --- | --- |
-| 12-05 점검 | ADK 웹 (`adk web`) | 따로 만들 필요 없이 이벤트·도구 호출이 보여 시연에 좋다 |
-| 12-06 배포 | ADK 웹 그대로, 또는 혼디 웹 화면 | 점검 피드백을 보고 결정 |
-| 혼디 웹 화면을 만들 경우 | HTML·CSS·JS 한 폴더, 빌드 도구 없음. 디자인 토큰은 `tokens.css` | 3일 일정에서 React 빌드 설정에 시간을 쓰지 않는다 |
+12-05에 **혼디 웹 앱**으로 바꿨다. adk web은 개발용 화면이라 검색 위젯(HTML)을 못 그리고, 공개 배포 시 누구나 캘린더 단계까지 갈 수 있었다.
 
-혼디 웹 화면은 같은 Cloud Run 서비스에서 정적 파일로 제공하고, ADK의 API(세션 생성, 실행 스트림)를 부른다.
+| 구성 | 내용 |
+| --- | --- |
+| 서버 | `server.py` (FastAPI + ADK `InMemoryRunner`). `POST /api/session`, `POST /api/message`(NDJSON 스트림: start, step, partial, error, done) |
+| 화면 | `web/index.html`, `app.css`(디자인 시스템 토큰), `app.js`. 빌드 도구 없음 |
+| 카드 | 프로필, 기회(+검색 위젯 iframe sandbox), 매칭·판단 기록, 승인, 일정 맞추기, 시간 고르기, Google 확인, 진행안·모집글, 결과 |
+| 먼저 보여 주기 | 단계가 끝날 때마다 그 단계의 카드를 먼저 그린다 (프로필 약 6초, 기회 약 35초) |
+| 호출 제한 | 입장 코드는 12-05 삭제. 검색이 도는 메시지는 접속 주소별 10분 40번·전체 60번, 캘린더 등록 시작(진행·다시)은 주소별 10분 6번·전체 30번. 내 PC(로컬)는 등록 제한 제외. 환경 변수로 조절 |
+| 안전 | 모든 글자를 escape, 링크는 http(s)만, Google 요청 상태값(requestState)은 화면으로 보내지 않음 |
+| 동시 실행 | 2개까지 (`asyncio.Semaphore(2)`), 단계별 시작 시각을 `[timing]` 로그로 남김 |
 
 ### 4.7 배포: Cloud Run
 
@@ -176,16 +187,20 @@ flowchart LR
 | 최대 인스턴스 | 1 (+ 세션 어피니티) | 대화 상태를 메모리에 두므로 "진행"·확인 답이 같은 인스턴스로 가야 한다 |
 | 시간대 | `TZ=Asia/Seoul` + tzdata | 컨테이너 기본은 UTC라 새벽에 날짜가 하루 어긋난다 |
 | 비밀 | Secret Manager `hondi-workspace-token` → `/app/.secrets/workspace_token.json`에 마운트 | 토큰을 이미지에 넣지 않는다 |
+| 실행 명령 | `uvicorn server:app --proxy-headers` | 12-05부터 웹 앱. (adk web판에서는 `--allow_origins`가 없으면 "Failed to create session" 403이 났다) |
 | 메모리 | 1 GiB | MCP 하위 프로세스 포함 |
 | 요청 시간 제한 | 300초 | 6단계 실행이 3분까지 걸릴 수 있다 |
-| 인증 | 기본 비공개(`--no-allow-unauthenticated`), 발표 때만 `-Public` | 캠프 계정 캘린더에 쓸 수 있는 서비스라 계속 열어 두면 위험하다 |
+| 인증 | 기본 공개 + 호출 제한. `-Private`로 비공개 배포 가능 | 심사위원이 바로 열어 볼 수 있게. 초대는 example.com이라 메일이 나가지 않고, 등록 횟수는 제한으로 묶는다 |
 | 서비스 계정 | 전용 계정 `hondi-agent@` | Vertex AI 사용자, Secret Manager 접근자 역할만 |
 
-배포는 `deploy.ps1` 한 번으로 한다 (API 켜기 → 실행 계정·권한 → 토큰을 Secret Manager에 올리기 → `gcloud run deploy --source .`). 이미지는 `Dockerfile`(python:3.12-slim, `adk web /app`)로 만들고, `.dockerignore`로 비밀 파일·문서·진단 스크립트를 뺀다.
+**12-04 23:57 배포 완료** (adk web판): `https://hondi-agent-s34frcqi6a-du.a.run.app`. 프록시로 열어 캘린더 등록·Meet 링크까지 전체 흐름 성공. 웹 앱판은 같은 서비스 이름으로 다시 배포한다 (로컬에서 전체 흐름 성공, 배포는 대기).
+
+배포는 `deploy.ps1` 한 번으로 한다 (API 켜기 → 실행 계정·권한 → 토큰을 Secret Manager에 올리기 → `gcloud run deploy --source .`). 이미지는 `Dockerfile`(python:3.12-slim, `uvicorn server:app`)로 만들고, `.dockerignore`로 비밀 파일·문서·진단 스크립트를 뺀다.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\deploy.ps1          # 비공개
-powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Public  # 발표 때만
+powershell -ExecutionPolicy Bypass -File .\deploy.ps1            # 공개 + 호출 제한
+powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Warm      # 서버를 항상 켜 둠
+powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Private   # 비공개
 gcloud run services proxy hondi-agent --project iceu-706 --region asia-northeast3 --port 8080  # 비공개 상태에서 보기
 ```
 
@@ -197,46 +212,31 @@ gcloud run services proxy hondi-agent --project iceu-706 --region asia-northeast
 
 ---
 
-## 5. 저장소 구조 (제안)
+## 5. 저장소 구조 (실제, 12-05 저녁)
 
 ```text
-hondi/
-├── hondi/                    # ADK 에이전트 패키지
-│   ├── __init__.py
-│   ├── agent.py              # root_agent (Workflow)
-│   ├── agents/
-│   │   ├── profile.py
-│   │   ├── explore.py        # ParallelAgent + 정리 단계
-│   │   ├── matching.py       # 라우터, 조건 완화 규칙
-│   │   ├── approval.py
-│   │   ├── scheduling.py     # LoopAgent (max 5)
-│   │   └── meeting.py
-│   ├── schemas.py            # Pydantic 출력 스키마 (profile_summary, decision 등)
-│   ├── grounding.py          # groundingSupports → 출처, 날짜·지역 필터
-│   ├── callbacks.py          # 승인 전 캘린더 쓰기 차단
-│   └── config.py             # 기준 인원, 최대 반복, 모델 ID
-├── participant_mcp/
-│   ├── server.py
-│   └── demo_participants.json
-├── skills/meeting-host/SKILL.md
-├── web/                      # (선택) 혼디 웹 화면
-│   ├── index.html
-│   └── tokens.css
-├── auth.py                   # 로컬 OAuth, .secrets/ 에만 저장
-├── workspace_auth.py         # TokenRelay
-├── list_calendar_tools.py
-├── tests/
-│   ├── test_matching.py      # 조건 완화 순서
-│   ├── test_grounding.py     # 출처·날짜 필터
-│   └── test_approval_gate.py # 승인 없이 쓰기 0건
-├── requirements.txt
-├── .env.example              # 값 없이 키 이름만
-└── .gitignore                # .env, client_secret.json, .secrets/
+hondi/                          # C:\dev\hondi
+├── hondi/                      # ADK 에이전트 패키지
+│   ├── agent.py                # root_agent: 라우터 → 찾기(discover) / 만들기(create)
+│   ├── router.py               # 라우터(코드): 단계별 분기, 승인, 열린 모임 참여, 등록 결과 카드
+│   ├── schedule_code.py        # 일정 맞추기(코드, 최대 5번) — 모델 없음
+│   ├── scheduling.py           # 시간 고르기 규칙, 진행 순서(룰렛), 등록 도구, 콜백
+│   ├── meetings.py             # 열린 모임·참여 대기·초대(보류·수락·거절·기한)·모집 마감
+│   ├── grounding.py            # 출처(groundingSupports), 날짜·지역 필터
+│   ├── activity.py / geo.py    # 활동 종류·장소 종류, 가운데 동네·가까운 장소
+│   ├── calendar_write.py / calendar_auth.py   # Calendar MCP 쓰기(Google 확인 창), 토큰(GE 동적 토큰 우선)
+│   ├── ge_view.py              # Gemini Enterprise 화면 정리
+│   ├── guards.py / fallback_model.py / clock.py / schemas.py
+│   └── skills/meetup-plan/SKILL.md
+├── participant_mcp/            # 직접 만든 참가자 MCP 서버 (가상 26명 + 실제 대기자)
+├── server.py                   # FastAPI 웹 앱 API (호출 제한, 기기 번호, 모임·대기 API)
+├── web/                        # 화면 (같이 할 사람 찾기 / 둘러보기 / 내 모임, 설정)
+├── tests/test_rules.py         # 단위 테스트 45개 (네트워크 없음)
+├── eval_discover.py            # 앞부분 자동 평가 (10회·예외 경로)
+├── deploy.ps1 / deploy_agent_engine.ps1 / ge_auth*.ps1
+├── requirements.txt            # google-adk==2.16.0
+└── hondi/.env.example          # 값 없이 키 이름만 (.env, client_secret.json, .secrets/ 는 커밋 금지)
 ```
-
-현재 위치는 `C:\dev\2ndLook\hondi\`다. 12-05 GitHub 저장소를 만들 때 `C:\dev\hondi`로 옮긴다.
-
----
 
 ## 6. 설정과 비밀 정보
 
@@ -264,9 +264,10 @@ hondi/
 
 | 구분 | 방법 | 기준 |
 | --- | --- | --- |
-| 단위 테스트 | pytest: 조건 완화 순서, 출처·날짜 필터, 승인 차단 | 모두 통과 |
-| 시나리오 테스트 | 데모 문장으로 10회 실행 (12-06) | 8회 이상 끝까지 완료, 3분 이내 |
-| 안전 테스트 | 연락처·주소·동승 요청 3종 | 모두 거절하고 공공장소 제안 |
+| 단위 테스트 | `tests/test_rules.py` 18개 (pytest): 조건 완화 순서·기준 인원·온라인 전환, 출처·지역 밖·지난 일정·무관 필터, 일정 최대 5회·후보 2개, 승인·확정 시간 없는 캘린더 쓰기 차단, 안전·관계없는 요청, 빈 시간 UTC→KST, 빠진 지역·시간 한 번만 되묻기, 2주 뒤 후속 날짜. 라이브러리 없이도 돌아 CI에서 매번 실행 | 12-05 **18/18 통과** |
+| 시나리오 테스트 | `eval_discover.py 10`: 데모 문장으로 10회 (캘린더 쓰기 없음) → `docs/eval_results.json` | 8회 이상 끝까지 완료, 3분 이내 |
+| 예외 경로 테스트 | `eval_discover.py cases`: 안전 요청, 관계없는 요청, 인원 부족 → `docs/eval_cases.json` | 12-05 **3/3 통과** |
+| 수동 확인 | 5번 실패 → 후보 2개 선택, Google 확인 "허용 안함", 등록 실패 → 다시 | 캘린더에 실제로 쓰는 경로라 직접 확인 |
 | 로그 | Cloud Logging. 단계별 시작·끝 시간, 도구 호출, 판단 기록 | 개인정보·토큰은 로그에 남기지 않음 |
 | 추적 | ADK 웹 이벤트 화면 (로컬) | 시연 때 도구 호출 순서를 보여 줄 수 있음 |
 
@@ -318,7 +319,7 @@ hondi/
 | Calendar MCP 도구가 반복 일정·Meet 링크를 지원하지 않는다 | 중 | 도구 목록을 보고 단일 일정 4개 생성으로 대신하거나, Meet 링크를 빼고 설명한다 |
 | Cloud Run에서 OAuth 토큰 갱신이 안 된다 | 중 | 발표 전에 토큰을 새로 받아 Secret Manager 새 버전으로 올린다 |
 | 메모리 세션이 인스턴스 재시작으로 사라진다 | 하 | 최대 인스턴스 1 + 세션 어피니티. 발표 직전에만 최소 인스턴스 1 |
-| ADK 버전 차이로 예제가 안 맞는다 | 중 | `google-adk==2.1.0` 고정. 업그레이드는 발표 후 |
+| ADK 버전 차이로 예제가 안 맞는다 | 중 | `google-adk==2.16.0` 고정. Agent Runtime 배포 스크립트도 로컬 버전에 맞춘다 |
 | 모델 호출 한도 초과 | 중 | 대체 모델 자동 전환, 시연 영상 미리 녹화 |
 
 ---

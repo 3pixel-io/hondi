@@ -18,9 +18,13 @@ docs/
 calendar_check/
 auth.py
 list_calendar_tools.py
+check_model.py
 dump_calendar_schemas.py
 test_create_event.py
 test_calendar_raw.py
 eval_discover.py
 deploy.ps1
 *.zip
+build/
+deploy_agent_engine.ps1
+ge_auth.ps1

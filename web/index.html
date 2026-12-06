@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>혼디 (Hondi) — 관심사 모임 에이전트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=JetBrains+Mono:wght@500&family=Noto+Sans+KR:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=block">
+<link rel="icon" href="img/logo/hondi-a.svg?v=3" type="image/svg+xml">
+<link rel="stylesheet" href="app.css?v=20261206g">
+<!-- 2026 디자인 (되돌리기: 주소 끝에 ?theme=classic, 다시 켜기: ?theme=new, 완전히 빼기: 아래 두 줄과 script 삭제) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="theme-2026.css?v=55" id="theme-2026">
+<script>try{var t=new URLSearchParams(location.search).get("theme");if(t)localStorage.setItem("hondi-theme",t);if(localStorage.getItem("hondi-theme")==="classic")document.getElementById("theme-2026").disabled=true}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" id="home" href="/" aria-label="혼디 처음 화면으로">
+      <span class="brand-mark" aria-hidden="true"><span class="ms">diversity_3</span></span>
+      <span class="brand-name">혼디</span>
+      <span class="brand-sub">관심사 모임 에이전트</span>
+    </a>
+    <nav class="views" role="tablist" aria-label="화면">
+      <button type="button" role="tab" class="view-tab on" aria-selected="true" id="view-make"><span class="ms" aria-hidden="true">group_add</span>같이 할 사람 찾기</button>
+      <button type="button" role="tab" class="view-tab" aria-selected="false" id="view-browse"><span class="ms" aria-hidden="true">swipe</span>둘러보기</button>
+      <button type="button" role="tab" class="view-tab" aria-selected="false" id="view-wait"><span class="ms" aria-hidden="true">event_note</span>내 모임<span class="wait-count" id="wait-count" hidden>0</span></button>
+    </nav>
+    <div class="top-actions">
+      <a class="pill cal" id="cal-badge" href="https://calendar.google.com/calendar/r" target="_blank" rel="noopener" title="Google 캘린더 열기" hidden><span class="ms" aria-hidden="true">calendar_month</span><span class="t">캘린더 확인 중</span><span class="ts">캘린더</span><span class="ms go" aria-hidden="true">open_in_new</span></a>
+      <button class="btn-tertiary" id="settings-btn" type="button" aria-haspopup="dialog"><span class="ms" aria-hidden="true">settings</span><span class="t">설정</span></button>
+    </div>
+  </div>
+  <!-- 진행 6단계: PC는 아이콘+이름, 폰은 현재 단계 + 막대 -->
+  <nav class="progress" aria-label="에이전트 진행 단계">
+    <ol class="steps" id="steps">
+      <li data-step="0"><span class="ms ic" aria-hidden="true">radio_button_unchecked</span><span class="name">원하는 모임 파악</span><span class="st">대기</span></li>
+      <li data-step="1"><span class="ms ic" aria-hidden="true">radio_button_unchecked</span><span class="name">주변 모임 찾기</span><span class="st">대기</span></li>
+      <li data-step="2"><span class="ms ic" aria-hidden="true">radio_button_unchecked</span><span class="name">사람 모으기</span><span class="st">대기</span></li>
+      <li data-step="3"><span class="ms ic" aria-hidden="true">radio_button_unchecked</span><span class="name">진행 확인</span><span class="st">대기</span></li>
+      <li data-step="4"><span class="ms ic" aria-hidden="true">radio_button_unchecked</span><span class="name">시간 맞추기</span><span class="st">대기</span></li>
+      <li data-step="5"><span class="ms ic" aria-hidden="true">radio_button_unchecked</span><span class="name">캘린더에 등록</span><span class="st">대기</span></li>
+    </ol>
+    <div class="track" aria-hidden="true"><div><i id="track-fill" class="idle"></i></div></div>
+    <div class="steps-mob" aria-hidden="true">
+      <div class="sm-row"><span class="sm-label" id="sm-label">시작 전</span><span class="sm-count" id="sm-count">0 / 6</span></div>
+      <div class="sm-bar"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap" id="main">
+  <section class="intro" id="intro">
+    <span class="pill accent"><span class="ms" aria-hidden="true">explore</span>같이 할 사람이 없을 때 · 모임을 만들어 주는 에이전트</span>
+    <h1>같이 할 사람이 없다면,<br>혼디가 첫 모임을 열어드려요</h1>
+    <p>한 문장만 적으면, 사람 모으기부터 캘린더 등록까지 혼디가 해요.</p>
+  </section>
+  <div class="resume" id="resume" role="status" hidden>
+    <span class="ms" aria-hidden="true">history</span><span class="t">진행 중이던 대화가 있어요</span>
+    <button type="button" class="btn-primary small" id="resume-go">이어서 하기</button>
+    <button type="button" class="ghost small" id="resume-drop">지우기</button>
+  </div>
+  <div id="log" aria-live="polite"></div>
+</main>
+
+<!-- 내 모임: 이 브라우저에서 연 모임·참여하는 모임·받은 초대·대기 (확인·취소·다시 찾기) -->
+<section class="browse waitview" id="waitview" aria-labelledby="wait-title" hidden>
+  <div class="browse-in">
+    <h1 id="wait-title">내 모임</h1>
+    <p class="muted">내가 연 모임, 참여하는 모임, 받은 초대와 기다리는 중인 대기를 모아 보여 드려요. 이 기기·브라우저 기준이에요.</p>
+    <div class="wait-list" id="wait-list"></div>
+  </div>
+</section>
+
+<!-- 둘러보기: 활동 카드를 한 장씩 넘기며 고르는 별도 화면 -->
+<section class="browse" id="browse" aria-labelledby="browse-title" hidden>
+  <div class="browse-in">
+    <h1 id="browse-title">무엇을 같이 해 볼까요?</h1>
+    <p class="muted">오른쪽으로 넘기면 그 활동으로 바로 모임을 찾아요. 왼쪽은 다음 카드.</p>
+    <div class="regions" role="radiogroup" aria-label="지역">
+      <span class="regions-label">지역</span>
+      <button type="button" class="chip on" role="radio" aria-checked="true" data-r="제주시">제주</button>
+      <button type="button" class="chip" role="radio" aria-checked="false" data-r="서울">서울</button>
+      <button type="button" class="chip" role="radio" aria-checked="false" data-r="부산">부산</button>
+      <button type="button" class="chip" role="radio" aria-checked="false" data-r="인천">인천</button>
+    </div>
+    <div class="deck-stage" id="deck-stage" tabindex="0" aria-live="polite"></div>
+    <div class="deck-btns">
+      <button type="button" class="deck-btn skip" id="deck-skip" aria-label="넘기기"><span class="ms" aria-hidden="true">close</span><span class="t">넘기기</span></button>
+      <span class="deck-count muted" id="deck-count"></span>
+      <button type="button" class="deck-btn like" id="deck-like" aria-label="이걸로 찾기"><span class="ms" aria-hidden="true">favorite</span><span class="t">이걸로 찾기</span></button>
+    </div>
+    <p class="deck-note" id="deck-note" role="status" hidden></p>
+    <p class="muted small">키보드: ← 넘기기 · → 이걸로 찾기</p>
+  </div>
+</section>
+
+<!-- 설정: 관심사·기본 지역·편한 시간 (이 브라우저에만 저장, 서버로 보내지 않음) -->
+<dialog class="settings" id="settings" aria-labelledby="settings-title">
+  <form method="dialog" class="settings-in">
+    <div class="settings-head"><h2 id="settings-title">설정</h2>
+      <button type="submit" class="icon-btn" value="cancel" aria-label="닫기"><span class="ms" aria-hidden="true">close</span></button></div>
+    <p class="muted">이 기기·브라우저에만 저장돼요. 직접 쓴 문장은 바꾸지 않고, 추천 순서와 '내 관심사로 찾기'에만 써요.</p>
+    <fieldset><legend>관심사 <span class="muted">(여러 개)</span></legend>
+      <div class="set-chips" id="set-interests"></div>
+      <div class="set-add"><input type="text" id="set-interest-new" maxlength="20" placeholder="직접 추가 (예: 테니스)" aria-label="관심사 직접 추가">
+        <button type="button" class="btn-secondary small" id="set-interest-add">추가</button></div></fieldset>
+    <fieldset><legend>기본 지역 <span class="muted">(페이지를 열 때 골라져 있는 지역)</span></legend>
+      <div class="set-chips" id="set-region"></div>
+      <input type="text" id="set-region-other" maxlength="20" placeholder="직접 입력 (예: 전주시)" aria-label="기본 지역 직접 입력"></fieldset>
+    <fieldset><legend>편한 시간 <span class="muted">(선택)</span></legend><div class="set-chips" id="set-times"></div></fieldset>
+    <div class="btn-row settings-actions"><button type="submit" class="btn-primary" value="save" id="settings-save">저장</button>
+      <button type="submit" class="ghost" value="cancel">취소</button></div>
+  </form>
+</dialog>
+
+<footer class="composer" id="composer">
+  <div class="composer-in">
+    <form id="form" class="input-card">
+      <label for="text" class="input-label">어떤 모임을 함께하고 싶으신가요?</label>
+      <!-- 2026 디자인: 한 문장을 받으면 일하는 에이전트 흐름 (장식, 예전 디자인에서는 숨김) -->
+      <ol class="agent-flow" aria-label="혼디 에이전트가 일하는 순서">
+        <li style="--n:0"><span class="ms" aria-hidden="true">psychology</span><b>이해</b><small>프로필 · Gemini</small></li>
+        <li style="--n:1"><span class="ms" aria-hidden="true">travel_explore</span><b>검색</b><small>Google 검색</small></li>
+        <li style="--n:2"><span class="ms" aria-hidden="true">group</span><b>매칭</b><small>참가자 MCP</small></li>
+        <li style="--n:3"><span class="ms" aria-hidden="true">join_inner</span><b>같은 모임 확인</b><small>코드 규칙</small></li>
+        <li style="--n:4"><span class="ms" aria-hidden="true">schedule</span><b>일정</b><small>Calendar MCP</small></li>
+        <li style="--n:5"><span class="ms" aria-hidden="true">event_available</span><b>등록</b><small>Agent Skill</small></li>
+      </ol>
+      <div class="input-row">
+        <textarea id="text" rows="3" maxlength="500" placeholder="예: 이번 AI 캠프 끝나도 에이전트와 바이브 코딩 공부를 계속하고 싶은데 제주엔 같이 할 사람이 없어요. 제주시, 평일 저녁 돼요."></textarea>
+        <button type="submit" class="btn-primary" id="send"><span class="ms" aria-hidden="true">auto_awesome</span><span class="t">같이 할 사람 찾기</span></button>
+      </div>
+      <div class="regions" role="radiogroup" aria-label="지역">
+        <span class="regions-label">지역</span>
+        <button type="button" class="chip on" role="radio" aria-checked="true" data-r="제주시">제주</button>
+        <button type="button" class="chip" role="radio" aria-checked="false" data-r="서울">서울</button>
+        <button type="button" class="chip" role="radio" aria-checked="false" data-r="부산">부산</button>
+        <button type="button" class="chip" role="radio" aria-checked="false" data-r="인천">인천</button>
+        <input type="text" class="chip-input" id="region-other" maxlength="20" placeholder="직접 입력 (예: 전주시)" aria-label="지역 직접 입력">
+      </div>
+      <button type="button" class="quick-mine" id="quick-mine" hidden><span class="ms" aria-hidden="true">bolt</span><span class="t">내 관심사로 찾기</span></button>
+      <div class="quick-pick" id="quick-pick" hidden></div>
+      <p class="input-note" id="code-note">캘린더 등록까지 바로 해 볼 수 있어요. 초대 메일은 보내지 않아요.</p>
+    </form>
+    <section class="examples" id="examples" aria-labelledby="ex-title">
+      <span class="examples-label" id="ex-title">같이 해 볼 만한 활동 · 제주</span>
+      <div class="acts" id="acts"></div>
+      <p class="input-note">누르면 혼디가 바로 찾기 시작해요. 더 많은 활동은 위쪽 <b>둘러보기</b> 탭에서 넘겨 보세요.</p>
+    </section>
+  </div>
+</footer>
+<script src="app.js?v=20261206v"></script>
+</body>
+</html>

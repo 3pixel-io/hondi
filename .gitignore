@@ -17,3 +17,5 @@ client_secret*.json
 .DS_Store
 Thumbs.db
 ~$*.docx
+.pytest_cache/
+build/

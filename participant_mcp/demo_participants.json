@@ -1,90 +1,601 @@
 [
   {
     "id": "demo-01",
-    "display_name": "데모 참가자 1",
-    "interests": ["AI 에이전트", "바이브 코딩", "LLM"],
+    "display_name": "관우",
+    "interests": [
+      "AI 에이전트",
+      "바이브 코딩",
+      "LLM"
+    ],
     "level": "입문",
     "region": "제주시 아라동",
     "area": "제주시 동지역",
     "age_band": "20대",
     "online_ok": true,
-    "availability": [{"day": "수", "start": "19:00", "end": "22:00"}, {"day": "목", "start": "19:30", "end": "22:00"}]
+    "availability": [
+      {
+        "day": "수",
+        "start": "19:00",
+        "end": "22:00"
+      },
+      {
+        "day": "목",
+        "start": "19:30",
+        "end": "22:00"
+      }
+    ],
+    "city": "제주"
   },
   {
     "id": "demo-02",
-    "display_name": "데모 참가자 2",
-    "interests": ["개발 스터디", "파이썬", "웹 개발"],
+    "display_name": "유비",
+    "interests": [
+      "개발 스터디",
+      "파이썬",
+      "웹 개발"
+    ],
     "level": "입문",
     "region": "제주시 조천읍",
     "area": "제주시 읍면",
     "age_band": "30대",
     "online_ok": true,
-    "availability": [{"day": "수", "start": "19:00", "end": "21:30"}, {"day": "금", "start": "20:00", "end": "22:00"}]
+    "availability": [
+      {
+        "day": "수",
+        "start": "19:00",
+        "end": "21:30"
+      },
+      {
+        "day": "금",
+        "start": "20:00",
+        "end": "22:00"
+      }
+    ],
+    "city": "제주"
   },
   {
     "id": "demo-03",
-    "display_name": "데모 참가자 3",
-    "interests": ["데이터 분석", "개발 스터디", "AI"],
+    "display_name": "장비",
+    "interests": [
+      "데이터 분석",
+      "개발 스터디",
+      "AI"
+    ],
     "level": "중급",
     "region": "제주시 애월읍",
     "area": "제주시 읍면",
     "age_band": "20대",
     "online_ok": true,
-    "availability": [{"day": "화", "start": "19:00", "end": "21:00"}, {"day": "수", "start": "19:30", "end": "22:00"}]
+    "availability": [
+      {
+        "day": "화",
+        "start": "19:00",
+        "end": "21:00"
+      },
+      {
+        "day": "수",
+        "start": "19:30",
+        "end": "22:00"
+      }
+    ],
+    "city": "제주"
   },
   {
     "id": "demo-04",
-    "display_name": "데모 참가자 4",
-    "interests": ["배드민턴", "풋살"],
+    "display_name": "제갈량",
+    "interests": [
+      "배드민턴",
+      "풋살"
+    ],
     "level": "입문",
     "region": "제주시 노형동",
     "area": "제주시 동지역",
     "age_band": "20대",
     "online_ok": false,
-    "availability": [{"day": "화", "start": "19:00", "end": "21:00"}, {"day": "토", "start": "10:00", "end": "13:00"}]
+    "availability": [
+      {
+        "day": "화",
+        "start": "19:00",
+        "end": "21:00"
+      },
+      {
+        "day": "토",
+        "start": "10:00",
+        "end": "13:00"
+      }
+    ],
+    "city": "제주"
   },
   {
     "id": "demo-05",
-    "display_name": "데모 참가자 5",
-    "interests": ["영화 토론", "독서 모임"],
+    "display_name": "조조",
+    "interests": [
+      "영화 토론",
+      "독서 모임"
+    ],
     "level": "입문",
     "region": "제주시 일도동",
     "area": "제주시 동지역",
     "age_band": "30대",
     "online_ok": true,
-    "availability": [{"day": "목", "start": "19:30", "end": "22:00"}]
+    "availability": [
+      {
+        "day": "목",
+        "start": "19:30",
+        "end": "22:00"
+      }
+    ],
+    "city": "제주"
   },
   {
     "id": "demo-06",
-    "display_name": "데모 참가자 6",
-    "interests": ["오름 트레킹", "올레길"],
+    "display_name": "사마의",
+    "interests": [
+      "오름 트레킹",
+      "올레길"
+    ],
     "level": "입문",
     "region": "제주시 구좌읍",
     "area": "제주시 읍면",
     "age_band": "20대",
     "online_ok": false,
-    "availability": [{"day": "일", "start": "08:00", "end": "12:00"}]
+    "availability": [
+      {
+        "day": "일",
+        "start": "08:00",
+        "end": "12:00"
+      }
+    ],
+    "city": "제주"
   },
   {
     "id": "demo-07",
-    "display_name": "데모 참가자 7",
-    "interests": ["바이브 코딩", "앱 만들기"],
+    "display_name": "손권",
+    "interests": [
+      "바이브 코딩",
+      "앱 만들기"
+    ],
     "level": "입문",
     "region": "서귀포시 대정읍",
     "area": "서귀포시",
     "age_band": "20대",
     "online_ok": true,
-    "availability": [{"day": "토", "start": "14:00", "end": "17:00"}]
+    "availability": [
+      {
+        "day": "토",
+        "start": "14:00",
+        "end": "17:00"
+      }
+    ],
+    "city": "제주"
   },
   {
     "id": "demo-08",
-    "display_name": "데모 참가자 8",
-    "interests": ["풋살", "러닝"],
+    "display_name": "주유",
+    "interests": [
+      "풋살",
+      "러닝"
+    ],
     "level": "중급",
     "region": "제주시 연동",
     "area": "제주시 동지역",
     "age_band": "30대",
     "online_ok": false,
-    "availability": [{"day": "월", "start": "20:00", "end": "22:00"}, {"day": "목", "start": "20:00", "end": "22:00"}]
+    "availability": [
+      {
+        "day": "월",
+        "start": "20:00",
+        "end": "22:00"
+      },
+      {
+        "day": "목",
+        "start": "20:00",
+        "end": "22:00"
+      }
+    ],
+    "city": "제주"
+  },
+  {
+    "id": "demo-09",
+    "display_name": "조운",
+    "interests": [
+      "배드민턴"
+    ],
+    "level": "입문",
+    "region": "제주시 노형동",
+    "area": "제주시 동지역",
+    "city": "제주",
+    "age_band": "20대",
+    "online_ok": false,
+    "availability": [
+      {
+        "day": "목",
+        "start": "19:00",
+        "end": "21:30"
+      }
+    ]
+  },
+  {
+    "id": "demo-10",
+    "display_name": "황충",
+    "interests": [
+      "오름 트레킹",
+      "등산"
+    ],
+    "level": "중급",
+    "region": "제주시 오라동",
+    "area": "제주시 동지역",
+    "city": "제주",
+    "age_band": "30대",
+    "online_ok": false,
+    "availability": [
+      {
+        "day": "토",
+        "start": "08:00",
+        "end": "11:00"
+      },
+      {
+        "day": "일",
+        "start": "07:00",
+        "end": "10:00"
+      }
+    ]
+  },
+  {
+    "id": "demo-11",
+    "display_name": "마초",
+    "interests": [
+      "영화 토론",
+      "독립영화"
+    ],
+    "level": "입문",
+    "region": "제주시 이도동",
+    "area": "제주시 동지역",
+    "city": "제주",
+    "age_band": "20대",
+    "online_ok": true,
+    "availability": [
+      {
+        "day": "토",
+        "start": "16:00",
+        "end": "21:00"
+      }
+    ]
+  },
+  {
+    "id": "demo-12",
+    "display_name": "위연",
+    "interests": [
+      "영화 토론",
+      "독서 모임"
+    ],
+    "level": "입문",
+    "region": "제주시 애월읍",
+    "area": "제주시 읍면",
+    "city": "제주",
+    "age_band": "30대",
+    "online_ok": true,
+    "availability": [
+      {
+        "day": "일",
+        "start": "17:00",
+        "end": "21:00"
+      }
+    ]
+  },
+  {
+    "id": "demo-13",
+    "display_name": "순욱",
+    "interests": [
+      "AI 에이전트",
+      "LLM"
+    ],
+    "level": "중급",
+    "region": "서울 마포구",
+    "area": "서울 도심",
+    "city": "서울",
+    "age_band": "30대",
+    "online_ok": true,
+    "availability": [
+      {
+        "day": "수",
+        "start": "19:30",
+        "end": "22:00"
+      },
+      {
+        "day": "목",
+        "start": "19:30",
+        "end": "22:00"
+      }
+    ]
+  },
+  {
+    "id": "demo-14",
+    "display_name": "곽가",
+    "interests": [
+      "바이브 코딩",
+      "앱 만들기"
+    ],
+    "level": "입문",
+    "region": "서울 성동구",
+    "area": "서울 도심",
+    "city": "서울",
+    "age_band": "20대",
+    "online_ok": true,
+    "availability": [
+      {
+        "day": "화",
+        "start": "19:00",
+        "end": "22:00"
+      },
+      {
+        "day": "수",
+        "start": "19:00",
+        "end": "22:00"
+      }
+    ]
+  },
+  {
+    "id": "demo-15",
+    "display_name": "가후",
+    "interests": [
+      "데이터 분석",
+      "AI"
+    ],
+    "level": "중급",
+    "region": "서울 노원구",
+    "area": "서울 외곽",
+    "city": "서울",
+    "age_band": "30대",
+    "online_ok": true,
+    "availability": [
+      {
+        "day": "수",
+        "start": "20:00",
+        "end": "22:00"
+      }
+    ]
+  },
+  {
+    "id": "demo-16",
+    "display_name": "순유",
+    "interests": [
+      "영화 토론"
+    ],
+    "level": "입문",
+    "region": "서울 종로구",
+    "area": "서울 도심",
+    "city": "서울",
+    "age_band": "20대",
+    "online_ok": true,
+    "availability": [
+      {
+        "day": "토",
+        "start": "15:00",
+        "end": "21:00"
+      }
+    ]
+  },
+  {
+    "id": "demo-17",
+    "display_name": "정욱",
+    "interests": [
+      "독서 모임",
+      "영화"
+    ],
+    "level": "입문",
+    "region": "서울 은평구",
+    "area": "서울 외곽",
+    "city": "서울",
+    "age_band": "40대",
+    "online_ok": true,
+    "availability": [
+      {
+        "day": "일",
+        "start": "18:00",
+        "end": "21:00"
+      }
+    ]
+  },
+  {
+    "id": "demo-18",
+    "display_name": "여포",
+    "interests": [
+      "배드민턴"
+    ],
+    "level": "중급",
+    "region": "부산 부산진구 서면",
+    "area": "부산 도심",
+    "city": "부산",
+    "age_band": "30대",
+    "online_ok": false,
+    "availability": [
+      {
+        "day": "화",
+        "start": "19:00",
+        "end": "22:00"
+      },
+      {
+        "day": "목",
+        "start": "19:00",
+        "end": "22:00"
+      }
+    ]
+  },
+  {
+    "id": "demo-19",
+    "display_name": "초선",
+    "interests": [
+      "배드민턴",
+      "러닝"
+    ],
+    "level": "입문",
+    "region": "부산 수영구",
+    "area": "부산 도심",
+    "city": "부산",
+    "age_band": "20대",
+    "online_ok": false,
+    "availability": [
+      {
+        "day": "목",
+        "start": "19:30",
+        "end": "21:30"
+      }
+    ]
+  },
+  {
+    "id": "demo-20",
+    "display_name": "장료",
+    "interests": [
+      "배드민턴"
+    ],
+    "level": "입문",
+    "region": "부산 사하구",
+    "area": "부산 외곽",
+    "city": "부산",
+    "age_band": "30대",
+    "online_ok": false,
+    "availability": [
+      {
+        "day": "수",
+        "start": "19:00",
+        "end": "21:00"
+      }
+    ]
+  },
+  {
+    "id": "demo-21",
+    "display_name": "고순",
+    "interests": [
+      "산책",
+      "등산"
+    ],
+    "level": "입문",
+    "region": "부산 해운대구",
+    "area": "부산 도심",
+    "city": "부산",
+    "age_band": "40대",
+    "online_ok": false,
+    "availability": [
+      {
+        "day": "토",
+        "start": "07:00",
+        "end": "11:00"
+      }
+    ]
+  },
+  {
+    "id": "demo-22",
+    "display_name": "진궁",
+    "interests": [
+      "둘레길",
+      "걷기"
+    ],
+    "level": "입문",
+    "region": "부산 기장군",
+    "area": "부산 외곽",
+    "city": "부산",
+    "age_band": "30대",
+    "online_ok": false,
+    "availability": [
+      {
+        "day": "토",
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "day": "일",
+        "start": "08:00",
+        "end": "12:00"
+      }
+    ]
+  },
+  {
+    "id": "demo-23",
+    "display_name": "육손",
+    "interests": [
+      "산책",
+      "둘레길"
+    ],
+    "level": "입문",
+    "region": "인천 연수구 송도동",
+    "area": "인천 도심",
+    "city": "인천",
+    "age_band": "20대",
+    "online_ok": false,
+    "availability": [
+      {
+        "day": "토",
+        "start": "08:00",
+        "end": "11:00"
+      }
+    ]
+  },
+  {
+    "id": "demo-24",
+    "display_name": "여몽",
+    "interests": [
+      "등산",
+      "걷기"
+    ],
+    "level": "중급",
+    "region": "인천 강화군",
+    "area": "인천 외곽",
+    "city": "인천",
+    "age_band": "30대",
+    "online_ok": false,
+    "availability": [
+      {
+        "day": "일",
+        "start": "07:00",
+        "end": "11:00"
+      },
+      {
+        "day": "토",
+        "start": "07:00",
+        "end": "10:00"
+      }
+    ]
+  },
+  {
+    "id": "demo-25",
+    "display_name": "감녕",
+    "interests": [
+      "독서 모임"
+    ],
+    "level": "입문",
+    "region": "인천 부평구",
+    "area": "인천 도심",
+    "city": "인천",
+    "age_band": "20대",
+    "online_ok": true,
+    "availability": [
+      {
+        "day": "토",
+        "start": "16:00",
+        "end": "20:00"
+      }
+    ]
+  },
+  {
+    "id": "demo-26",
+    "display_name": "노숙",
+    "interests": [
+      "영화 토론",
+      "독서 모임"
+    ],
+    "level": "입문",
+    "region": "인천 중구 영종동",
+    "area": "인천 외곽",
+    "city": "인천",
+    "age_band": "30대",
+    "online_ok": true,
+    "availability": [
+      {
+        "day": "일",
+        "start": "18:00",
+        "end": "21:00"
+      }
+    ]
   }
 ]
